@@ -4,6 +4,7 @@ import { cleanText, plaquetaKey } from '../domain/plaqueta';
 import type { Maintenance, MaintenanceStatus } from '../domain/types';
 
 export interface MaintenanceInput {
+  numeroDocumento?: string | null;
   assetId?: string | null;
   plaqueta: string;
   dataSolicitacao?: string;
@@ -72,7 +73,7 @@ export async function createMaintenance(input: MaintenanceInput): Promise<Mainte
   const valorPecas = Number(input.valorPecas) || 0;
   const valorServicos = Number(input.valorServicos) || 0;
   const valorOrcado = valorPecas + valorServicos;
-  const numeroDocumento = await generateNextDocumentNumber();
+  const numeroDocumento = cleanText(input.numeroDocumento) || (await generateNextDocumentNumber());
   const now = nowIso();
 
   const maintenance: Maintenance = {
@@ -127,9 +128,15 @@ export async function updateMaintenance(id: string, input: Partial<MaintenanceIn
     const valorPecas = input.valorPecas !== undefined ? Number(input.valorPecas) || 0 : item.valorPecas;
     const valorServicos = input.valorServicos !== undefined ? Number(input.valorServicos) || 0 : item.valorServicos;
 
+    const numeroDocumento =
+      input.numeroDocumento !== undefined
+        ? cleanText(input.numeroDocumento) || item.numeroDocumento
+        : item.numeroDocumento;
+
     const updated: Maintenance = {
       ...item,
       ...input,
+      numeroDocumento,
       plaqueta: input.plaqueta !== undefined ? cleanText(input.plaqueta) : item.plaqueta,
       manutencaoProposta: input.manutencaoProposta !== undefined ? cleanText(input.manutencaoProposta) : item.manutencaoProposta,
       fornecedor: input.fornecedor !== undefined ? cleanText(input.fornecedor) : item.fornecedor,

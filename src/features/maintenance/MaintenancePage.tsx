@@ -8,7 +8,14 @@ import { Modal } from '../../components/Modal';
 import { useToast } from '../../app/ToastContext';
 import { useInventoryData } from '../../hooks/useInventoryData';
 import { db } from '../../db/database';
-import { createMaintenance, updateMaintenance, updateMaintenanceStatus, getMaintenanceHistory, listMaintenances } from '../../db/maintenanceRepository';
+import {
+  createMaintenance,
+  updateMaintenance,
+  updateMaintenanceStatus,
+  getMaintenanceHistory,
+  listMaintenances,
+  generateNextDocumentNumber,
+} from '../../db/maintenanceRepository';
 import { writeOffAsset } from '../../db/assetsRepository';
 import { generateMaintenancePdfReport } from '../../services/pdfReport';
 import { formatDateTime, formatNumber } from '../../domain/format';
@@ -44,6 +51,7 @@ export function MaintenancePage() {
   const [statusObs, setStatusObs] = useState('');
 
   // Form states for new/edit maintenance request
+  const [numeroDocumento, setNumeroDocumento] = useState('');
   const [plaqueta, setPlaqueta] = useState('');
   const [dataAquisicao, setDataAquisicao] = useState('');
   const [manutencaoProposta, setManutencaoProposta] = useState('');
@@ -110,14 +118,17 @@ export function MaintenancePage() {
     );
   }, [maintenances, term]);
 
-  function openNew() {
+  async function openNew() {
     setEditingItem(null);
     resetForm();
+    const nextNum = await generateNextDocumentNumber();
+    setNumeroDocumento(nextNum);
     setModalOpen(true);
   }
 
   function openEdit(item: Maintenance) {
     setEditingItem(item);
+    setNumeroDocumento(item.numeroDocumento);
     setPlaqueta(item.plaqueta);
     setManutencaoProposta(item.manutencaoProposta);
     setFornecedor(item.fornecedor);
@@ -153,6 +164,7 @@ export function MaintenancePage() {
 
       if (editingItem) {
         await updateMaintenance(editingItem.id, {
+          numeroDocumento: numeroDocumento.trim() || editingItem.numeroDocumento,
           plaqueta: plaqueta.trim(),
           manutencaoProposta,
           fornecedor: fornecedor.trim() || 'Fornecedor padrão',
@@ -167,6 +179,7 @@ export function MaintenancePage() {
         push('Solicitação de manutenção atualizada com sucesso.', 'success');
       } else {
         await createMaintenance({
+          numeroDocumento: numeroDocumento.trim() || null,
           assetId: selectedAsset?.id ?? null,
           plaqueta: plaqueta.trim(),
           manutencaoProposta,
@@ -191,6 +204,7 @@ export function MaintenancePage() {
   }
 
   function resetForm() {
+    setNumeroDocumento('');
     setPlaqueta('');
     setDataAquisicao('');
     setManutencaoProposta('');
@@ -409,6 +423,16 @@ export function MaintenancePage() {
 
           <div className="field-row">
             <label className="field">
+              <span>Número do Documento Interno</span>
+              <input
+                value={numeroDocumento}
+                onChange={(e) => setNumeroDocumento(e.target.value)}
+                placeholder="Ex.: 02150/2026"
+                required
+                autoComplete="off"
+              />
+            </label>
+            <label className="field">
               <span>Plaqueta do Patrimônio</span>
               <input
                 value={plaqueta}
@@ -418,6 +442,9 @@ export function MaintenancePage() {
                 required
               />
             </label>
+          </div>
+
+          <div className="field-row">
             <label className="field">
               <span>Data de Aquisição</span>
               <input
