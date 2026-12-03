@@ -472,7 +472,6 @@ export interface MaintenanceReportData {
 
 export async function generateMaintenancePdfReport(data: MaintenanceReportData) {
   const { maintenance, asset, room, pastCount, totalPastSpent } = data;
-  const now = formatDateTime(new Date().toISOString());
 
   let logoBase64 = '';
   try {
@@ -501,9 +500,8 @@ export async function generateMaintenancePdfReport(data: MaintenanceReportData) 
       <meta charset="UTF-8">
       <title>Solicitação de Conserto ou Troca - ${maintenance.numeroDocumento}</title>
       <style>
-        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-        @page { size: A4; margin: 8mm 10mm; }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #14211b; margin: 0; padding: 0; font-size: 14px; }
+        @page { size: A4; margin: 12mm 15mm; }
+        body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: 0; padding: 0; background-color: #fff; }
         .print-page {
           height: 274mm;
           max-height: 274mm;
@@ -512,29 +510,28 @@ export async function generateMaintenancePdfReport(data: MaintenanceReportData) 
           justify-content: space-between;
           box-sizing: border-box;
           overflow: hidden;
-          padding: 8px 12px;
+          padding: 4px 6px;
         }
-        header { border-bottom: 2px solid #0f5132; padding-bottom: 6px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+        header { border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
         .logo-title { display: flex; align-items: center; gap: 14px; }
-        .logo-title img { height: 64px; width: auto; object-fit: contain; }
-        h1 { font-size: 20px; color: #0f5132; margin: 0; }
-        .subtitle { font-size: 15px; font-weight: bold; color: #33443b; text-align: center; margin-bottom: 12px; }
-        .meta { font-size: 12px; color: #4d6057; text-align: right; margin-bottom: 8px; }
-        .section-title { font-size: 13.5px; font-weight: bold; color: #0f5132; background: #eef3ef; padding: 5px 10px; border-left: 4px solid #0f5132; margin: 10px 0 6px 0; text-transform: uppercase; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
-        th, td { border: 1px solid #cdd9d2; padding: 9px 12px; text-align: left; font-size: 14px; }
-        th { background: #f7faf8; color: #33443b; width: 28%; font-weight: 600; }
-        .highlight-row { background-color: #dcfce7 !important; color: #064e3b !important; font-weight: 700 !important; }
-        .highlight-row td { background-color: #dcfce7 !important; color: #064e3b !important; font-weight: 700 !important; border-color: #86efac !important; }
-        .inline-grid { display: flex; justify-content: space-between; gap: 16px; }
+        .logo-title img { height: 75px; width: auto; object-fit: contain; }
+        .title-container { text-align: center; flex: 1; }
+        h1 { font-size: 16px; font-weight: bold; color: #000; margin: 0 0 4px 0; text-transform: uppercase; }
+        .subtitle { font-size: 13px; font-weight: bold; color: #000; text-align: center; margin-bottom: 10px; text-transform: uppercase; text-decoration: underline; }
+        .meta { font-size: 12px; font-weight: bold; color: #000; text-align: right; margin-bottom: 6px; }
+        .section-title { font-size: 12px; font-weight: bold; color: #000; background-color: #e5e7eb; border: 1.5px solid #000; padding: 4px 8px; margin: 8px 0 4px 0; text-transform: uppercase; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+        th, td { border: 1.5px solid #000; padding: 5px 8px; text-align: left; font-size: 11px; }
+        th { background-color: #e5e7eb; color: #000; width: 38%; font-weight: bold; }
+        .inline-grid { display: flex; justify-content: space-between; gap: 12px; }
         .inline-grid > div { width: 50%; }
-        .decision-box { border: 2px dashed #0f5132; padding: 12px 16px; border-radius: 8px; margin-top: 12px; background: #fcfdfc; page-break-inside: avoid; }
-        .decision-box h3 { margin: 0 0 6px 0; font-size: 14px; color: #0f5132; }
-        .checkbox-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px; font-weight: bold; font-size: 13px; }
-        .signatures { margin-top: auto; padding-top: 60px; display: flex; justify-content: space-between; page-break-inside: avoid; }
-        .sig-box { width: 45%; border-top: 1px solid #33443b; text-align: center; padding-top: 8px; font-size: 12.5px; }
+        .decision-container { margin-top: 10px; page-break-inside: avoid; }
+        .decision-title { font-size: 12px; font-weight: bold; color: #000; margin-bottom: 6px; text-transform: uppercase; }
+        .checkbox-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-weight: bold; font-size: 11px; color: #000; }
+        .signatures { margin-top: auto; padding-top: 48px; display: flex; justify-content: space-between; page-break-inside: avoid; }
+        .sig-box { width: 46%; border-top: 1.5px solid #000; text-align: center; padding-top: 6px; font-size: 11px; font-weight: bold; color: #000; }
         @media print {
-          body { padding: 0; }
+          body { padding: 0; background: #fff; }
           button { display: none !important; }
         }
       </style>
@@ -546,103 +543,90 @@ export async function generateMaintenancePdfReport(data: MaintenanceReportData) 
 
       <div class="print-page">
         <div>
-          <div class="logo-title">
-            ${logoBase64 ? `<img src="${logoBase64}" alt="Clube Dores">` : ''}
-            <div>
-              <h1>CLUBE RECREATIVO DORES</h1>
-              <div style="font-size: 12px; color: #4d6057;">Setor de Patrimônio e Manutenção</div>
+          <header style="border-bottom: none; padding-bottom: 0;">
+            <div class="logo-title">
+              ${logoBase64 ? `<img src="${logoBase64}" alt="Clube Dores">` : ''}
             </div>
-          </div>
+            <div class="title-container">
+              <h1>CLUBE RECREATIVO DORES</h1>
+            </div>
+          </header>
+
           <div class="subtitle">SOLICITAÇÃO DE CONSERTO OU TROCA DE EQUIPAMENTO</div>
-          <div class="meta">Documento Interno Nº: <strong>${maintenance.numeroDocumento}</strong> · Data: ${now}</div>
+          <div class="meta">Documento interno Nº: <strong>${maintenance.numeroDocumento}</strong></div>
 
-          <p style="margin-top: 6px; margin-bottom: 10px; font-size: 14px;">
-            A/C <strong>Comissão Administrativa do Clube Recreativo Dores</strong>.<br>
-            Pelo presente documento interno, venho solicitar a aprovação do orçamento em anexo para conserto do equipamento abaixo discriminado:
-          </p>
+          <div style="font-size: 11.5px; margin-bottom: 8px; line-height: 1.3;">
+            A/C Comissão Administrativa do Clube Recreativo Dores.<br>
+            Pelo presente documento interno, venho solicitar a aprovação do orçamento em anexo, para conserto do equipamento abaixo discriminado:
+          </div>
 
-          <div class="section-title">Identificação do Bem</div>
+          <div class="section-title">IDENTIFICAÇÃO DO BEM</div>
           <table>
             <tr>
-              <th>Equipamento / Descrição</th>
+              <th>Equipamento</th>
               <td><strong>${asset?.descricao ?? 'Equipamento / Plaqueta ' + maintenance.plaqueta}</strong></td>
             </tr>
             <tr>
-              <th>Número do Patrimônio (Plaqueta)</th>
-              <td style="font-family: monospace; font-weight: bold; font-size: 14.5px;">${maintenance.plaqueta}</td>
+              <th>Número do patrimônio (identificação)</th>
+              <td style="font-family: monospace; font-weight: bold; font-size: 12px;">${maintenance.plaqueta}</td>
             </tr>
             <tr>
-              <th>Setor / Localização</th>
+              <th>Setor a qual está alocado</th>
               <td>${room?.label ?? asset?.localOriginal ?? 'Não informado'}</td>
             </tr>
             <tr>
-              <th>Responsável pelo Setor</th>
-              <td>${room?.responsavel ?? 'Não informado'}</td>
-            </tr>
-            <tr>
-              <th>Manutenção Proposta / Serviço</th>
+              <th>Manutenção proposta</th>
               <td>${maintenance.manutencaoProposta}</td>
             </tr>
-            <tr class="highlight-row">
-              <th>Valor do Conserto (Orçado)</th>
-              <td><strong style="font-size: 14.5px; white-space: nowrap;">R$ ${maintenance.valorOrcado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong> (Peças: <span style="white-space: nowrap;">R$ ${maintenance.valorPecas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span> | Serviços: <span style="white-space: nowrap;">R$ ${maintenance.valorServicos.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>)</td>
+            <tr>
+              <th>Valor do Conserto</th>
+              <td><strong style="font-size: 12px; white-space: nowrap;">R$ ${maintenance.valorOrcado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong> (Peças: <span style="white-space: nowrap;">R$ ${maintenance.valorPecas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span> | Serviços: <span style="white-space: nowrap;">R$ ${maintenance.valorServicos.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>)</td>
             </tr>
           </table>
 
-          <div class="section-title">Informações Adicionais e Viabilidade</div>
+          <div class="section-title">INFORMAÇÕES ADICIONAIS</div>
           <table>
             <tr>
-              <th>Data de Aquisição do Bem</th>
+              <th>Data da aquisição</th>
               <td>${asset?.dataAquisicao || 'Não informada'}</td>
             </tr>
             <tr>
-              <th>Quantidade de Consertos Anteriores</th>
+              <th>Quantidade de consertos já realizadas</th>
               <td>${pastCount} manutenção(ões) registrada(s)</td>
             </tr>
             <tr>
-              <th>Valor Já Gasto em Consertos Anteriores</th>
-              <td><span style="white-space: nowrap;">R$ ${totalPastSpent.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></td>
-            </tr>
-            <tr class="highlight-row">
-              <th>Gasto Acumulado (Anteriores + Atual)</th>
-              <td><strong><span style="white-space: nowrap;">R$ ${gastoAcumuladoTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></strong></td>
+              <th>Valor já gasto em consertos</th>
+              <td><span style="white-space: nowrap;">R$ ${totalPastSpent.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span> &nbsp;—&nbsp; Acumulado com atual: <strong><span style="white-space: nowrap;">R$ ${gastoAcumuladoTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span></strong></td>
             </tr>
             <tr>
-              <th>Valor de Compra de Bem Novo Equivalente</th>
-              <td>${valorBemNovo > 0 ? `<span style="white-space: nowrap;">R$ ${valorBemNovo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span> (Já gastos <strong style="color: #064e3b;">${inviabilidadePercentual}%</strong> do valor de um bem novo)` : 'Não informado'}</td>
+              <th>Valor de compra de bem equivalente novo</th>
+              <td>${valorBemNovo > 0 ? `<span style="white-space: nowrap;">R$ ${valorBemNovo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span> (Já gastos <strong style="color: #000;">${inviabilidadePercentual}%</strong> do valor de um bem novo)` : 'Não informado'}</td>
             </tr>
             <tr>
-              <th>Fornecedor Indicado</th>
+              <th>Responsável do setor</th>
+              <td>${room?.responsavel || 'Não informado'}</td>
+            </tr>
+            <tr>
+              <th>Fornecedor</th>
               <td>${maintenance.fornecedor} ${maintenance.codigoFornecedor ? `(Cód. ${maintenance.codigoFornecedor})` : ''}</td>
             </tr>
             <tr>
-              <th>Ordens de Compra (OC)</th>
-              <td>
-                <div class="inline-grid">
-                  <div>Serviços: <strong>${maintenance.ocServicos || '—'}</strong></div>
-                  <div>Produtos: <strong>${maintenance.ocProdutos || '—'}</strong></div>
-                </div>
-              </td>
+              <th>Ordem de compra serviços</th>
+              <td>OC: <strong>${maintenance.ocServicos || '—'}</strong> &nbsp;&nbsp;|&nbsp;&nbsp; NF Serviços: <strong>${maintenance.nfServicos || '—'}</strong></td>
             </tr>
             <tr>
-              <th>Notas Fiscais (NF)</th>
-              <td>
-                <div class="inline-grid">
-                  <div>Peças: <strong>${maintenance.nfPecas || '—'}</strong></div>
-                  <div>Serviços: <strong>${maintenance.nfServicos || '—'}</strong></div>
-                </div>
-              </td>
+              <th>Ordem de compra produtos</th>
+              <td>OC: <strong>${maintenance.ocProdutos || '—'}</strong> &nbsp;&nbsp;|&nbsp;&nbsp; NF Peças: <strong>${maintenance.nfPecas || '—'}</strong></td>
             </tr>
           </table>
 
-          ${maintenance.observacoes ? `<p style="margin: 6px 0; font-size: 13.5px;"><strong>Observações:</strong> ${maintenance.observacoes}</p>` : ''}
+          ${maintenance.observacoes ? `<p style="margin: 4px 0; font-size: 11px;"><strong>Observações:</strong> ${maintenance.observacoes}</p>` : ''}
 
-          <div class="decision-box">
-            <h3>Decisão da Comissão Administrativa</h3>
-            <p style="margin: 0 0 6px 0; font-size: 13px;">Favor assinalar a opção aprovada:</p>
+          <div class="decision-container">
+            <div class="decision-title">Decisão da comissão Administrativa</div>
             <div class="checkbox-row">
-              <div>( &nbsp; &nbsp; ) Conserto Conforme Orçamento</div>
-              <div>( &nbsp; &nbsp; ) Compra de Equipamento Novo</div>
+              <div>( &nbsp; &nbsp; ) Conserto conforme orçamento</div>
+              <div>( &nbsp; &nbsp; ) Compra de equipamento novo</div>
               <div>( &nbsp; &nbsp; ) Reprovado</div>
             </div>
           </div>
@@ -650,239 +634,12 @@ export async function generateMaintenancePdfReport(data: MaintenanceReportData) 
 
         <div class="signatures">
           <div class="sig-box">
-            Responsável pelo Setor de Patrimônio<br>
-            <strong>Setor de Patrimônio e Manutenção</strong>
+            Responsável pelo setor de patrimônio<br>
+            <span style="font-weight: normal; font-size: 10px;">Setor de Patrimônio e Manutenção</span>
           </div>
           <div class="sig-box">
-            Assinatura da Comissão / Gestor / Diretoria<br>
-            <strong>Comissão Administrativa</strong>
-          </div>
-        </div>
-      </div>
-    </body>
-    </html>
-  `;
-
-  const win = window.open('', '_blank');
-  if (win) {
-    win.document.write(html);
-    win.document.close();
-  }
-}
-
-export interface MovementReportData {
-  notice: MovementNotice;
-}
-
-export async function generateMovementPdfReport(data: MovementReportData) {
-  const { notice } = data;
-
-  let logoBase64 = '';
-  try {
-    const origin = typeof window !== 'undefined' ? window.location.origin : '';
-    const res = await fetch(`${origin}/logo-dores.png`);
-    if (res.ok) {
-      const blob = await res.blob();
-      logoBase64 = await new Promise<string>((resolve) => {
-        const reader = new FileReader();
-        reader.onloadend = () => resolve(reader.result as string);
-        reader.readAsDataURL(blob);
-      });
-    }
-  } catch {
-    // Fallback
-  }
-
-  const tipo = notice.tipoMovimentacao;
-  const isAquisicao = tipo === 'AQUISICAO';
-  const isTransferencia = tipo === 'TRANSFERENCIA';
-  const isConserto = tipo === 'REMESSA_CONSERTO';
-  const isBaixa = tipo === 'BAIXA';
-
-  const check = (cond: boolean) => (cond ? '[ X ]' : '[ &nbsp; ]');
-
-  // Origem dinâmica: se notice.salaOrigem estiver vazio, verifica se todos os itens têm a mesma sala, senão "Diversas"
-  let salaOrigemDisplay = notice.salaOrigem;
-  if (!salaOrigemDisplay) {
-    const salasSet = new Set(notice.itens.map((i) => i.salaOrigem).filter(Boolean));
-    if (salasSet.size === 1) {
-      salaOrigemDisplay = [...salasSet][0]!;
-    } else if (salasSet.size > 1) {
-      salaOrigemDisplay = 'Diversas / Múltiplos setores';
-    } else {
-      salaOrigemDisplay = 'Setor de Patrimônio';
-    }
-  }
-
-  const html = `
-    <!DOCTYPE html>
-    <html lang="pt-BR">
-    <head>
-      <meta charset="UTF-8">
-      <title>Comunicado de Movimentação de Bens - CMB Nº ${notice.numeroCmb}</title>
-      <style>
-        @page { size: A4; margin: 8mm 10mm; }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #14211b; margin: 0; padding: 0; font-size: 12px; }
-        .print-page {
-          height: 274mm;
-          max-height: 274mm;
-          display: flex;
-          flex-direction: column;
-          justify-content: space-between;
-          box-sizing: border-box;
-          overflow: hidden;
-          padding: 8px 12px;
-        }
-        header { border-bottom: 2px solid #0f5132; padding-bottom: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
-        .logo-title { display: flex; align-items: center; gap: 14px; }
-        .logo-title img { height: 60px; width: auto; object-fit: contain; }
-        h1 { font-size: 18px; color: #0f5132; margin: 0; }
-        .cmb-number { font-size: 16px; font-weight: bold; color: #9b1c1c; border: 2px solid #9b1c1c; padding: 4px 12px; border-radius: 6px; }
-        .subtitle { font-size: 14px; font-weight: bold; color: #33443b; text-align: center; margin-bottom: 10px; background: #eef3ef; padding: 4px; }
-        .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; font-size: 11.5px; background: #f7faf8; padding: 8px; border-radius: 6px; border: 1px solid #e0e8e3; }
-        .section-box { border: 1px solid #cdd9d2; padding: 6px 10px; margin-bottom: 8px; border-radius: 6px; background: #fcfdfc; }
-        .section-title { font-size: 11.5px; font-weight: bold; color: #0f5132; text-transform: uppercase; margin-bottom: 4px; border-bottom: 1px solid #eef3ef; padding-bottom: 2px; }
-        .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 11px; }
-        .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 11px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 6px; margin-bottom: 6px; }
-        th, td { border: 1px solid #cdd9d2; padding: 4px 6px; text-align: left; font-size: 10.5px; }
-        th { background: #eef3ef; color: #0f5132; text-transform: uppercase; }
-        .signatures { margin-top: auto; padding-top: 20px; display: flex; justify-content: space-between; page-break-inside: avoid; }
-        .sig-box { width: 48%; border-top: 1px solid #33443b; text-align: center; padding-top: 6px; font-size: 11px; }
-        @media print {
-          body { padding: 0; }
-          button { display: none !important; }
-        }
-      </style>
-    </head>
-    <body>
-      <div style="text-align: right; margin-bottom: 8px;">
-        <button onclick="window.print()" style="background: #0f5132; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">Imprimir / Salvar PDF</button>
-      </div>
-
-      <div class="print-page">
-        <div>
-          <header>
-            <div class="logo-title">
-              ${logoBase64 ? `<img src="${logoBase64}" alt="Clube Dores">` : ''}
-              <div>
-                <h1>CLUBE RECREATIVO DORES</h1>
-                <div style="font-size: 11px; color: #4d6057;">Setor de Patrimônio e Contabilidade</div>
-              </div>
-            </div>
-            <div class="cmb-number">CMB Nº ${notice.numeroCmb}</div>
-          </header>
-
-          <div class="subtitle">COMUNICADO DE MOVIMENTAÇÃO DE BENS - CMB</div>
-
-          <div class="meta-grid">
-            <div><strong>Data Emissão:</strong> ${notice.dataEmissao}</div>
-            <div><strong>Local Origem:</strong> ${notice.localOrigem}</div>
-            <div><strong>Prédio Origem:</strong> ${notice.predioOrigem || '—'}</div>
-            <div><strong>Sala / Área:</strong> ${salaOrigemDisplay}</div>
-          </div>
-
-          <!-- Tipos de Movimentação -->
-          <div class="section-box">
-            <div class="section-title">1. Tipo de Movimentação</div>
-            <div class="grid-3">
-              <div>${check(isAquisicao)} <strong>Aquisição</strong></div>
-              <div>${check(isTransferencia)} <strong>Transferência</strong></div>
-              <div>${check(isConserto)} <strong>Remessa Conserto</strong></div>
-            </div>
-            <div style="margin-top: 4px;">
-              <div>${check(isBaixa)} <strong>Baixa Patrimonial</strong></div>
-            </div>
-          </div>
-
-          ${isTransferencia ? `
-          <div class="section-box">
-            <div class="section-title">Detalhes da Transferência</div>
-            <div class="grid-3">
-              <div><strong>Destino:</strong> ${notice.localDestino || '—'}</div>
-              <div><strong>Prédio:</strong> ${notice.predioDestino || '—'}</div>
-              <div><strong>Sala:</strong> ${notice.salaDestino || '—'}</div>
-            </div>
-            <div class="grid-2" style="margin-top: 4px;">
-              <div><strong>Tipo:</strong> ${notice.tipoTransferencia || 'DEFINITIVA'}</div>
-              <div><strong>Retorno Temporário:</strong> ${notice.dataRetornoTemporaria || 'N/A'}</div>
-            </div>
-          </div>
-          ` : ''}
-
-          ${isConserto ? `
-          <div class="section-box">
-            <div class="section-title">Detalhes da Remessa para Conserto</div>
-            <div class="grid-3">
-              <div><strong>Fornecedor:</strong> ${notice.fornecedor || '—'}</div>
-              <div><strong>Contato:</strong> ${notice.contatoFornecedor || '—'}</div>
-              <div><strong>CNPJ/CPF:</strong> ${notice.cnpjCpfFornecedor || '—'}</div>
-            </div>
-            <div class="grid-2" style="margin-top: 4px;">
-              <div><strong>Previsão Retorno:</strong> ${notice.dataRetornoConserto || '—'}</div>
-              <div><strong>Justificativa:</strong> ${notice.justificativaConserto || '—'}</div>
-            </div>
-          </div>
-          ` : ''}
-
-          ${isBaixa ? `
-          <div class="section-box">
-            <div class="section-title">Detalhes da Baixa Patrimonial</div>
-            <div class="grid-2">
-              <div><strong>Motivo:</strong> ${notice.motivoBaixa || '—'}</div>
-              <div><strong>Destino / Justificativa:</strong> ${notice.justificativaDestinoBaixa || '—'}</div>
-            </div>
-          </div>
-          ` : ''}
-
-          <!-- Tabela de Bens -->
-          <div class="section-box" style="margin-top: 6px;">
-            <div class="section-title">2. Relação de Bens Movimentados</div>
-            <table>
-              <thead>
-                <tr>
-                  <th style="width: 6%;">Qtd</th>
-                  <th style="width: 14%;">Plaqueta</th>
-                  <th style="width: 28%;">Descrição do Bem</th>
-                  <th style="width: 20%;">Sala / Origem</th>
-                  <th style="width: 12%;">Aquisição</th>
-                  <th style="width: 10%;">Valor (R$)</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${notice.itens.map((i) => `
-                <tr>
-                  <td>${i.quantidade}</td>
-                  <td style="font-family: monospace; font-weight: bold;">${i.plaqueta}</td>
-                  <td>${i.descricao}</td>
-                  <td>${i.salaOrigem || notice.salaOrigem || 'Setor Padrão'}</td>
-                  <td>${i.dataAquisicao || '—'}</td>
-                  <td>${i.valorAquisicao ? `R$ ${i.valorAquisicao.toFixed(2)}` : '—'}</td>
-                </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-
-          <!-- Informações Fiscais -->
-          <div class="section-box">
-            <div class="section-title">3. Informações Fiscais (Opcional)</div>
-            <div class="grid-3">
-              <div><strong>Natureza Op.:</strong> ${notice.naturezaOperacao || '—'}</div>
-              <div><strong>CFOP:</strong> ${notice.cfop || '—'}</div>
-              <div><strong>Valor Total:</strong> ${notice.valorTotal ? `R$ ${notice.valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—'}</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="signatures">
-          <div class="sig-box">
-            Cedente / Receptor do Bem<br>
-            <strong>${notice.cedenteNome || 'Emitente'} / ${notice.receptorNome || 'Recebedor'}</strong>
-          </div>
-          <div class="sig-box">
-            Autorizado por (Patrimônio / Diretoria)<br>
-            <strong>Setor de Patrimônio — Clube Dores</strong>
+            Comissão Administrativa / Diretoria<br>
+            <span style="font-weight: normal; font-size: 10px;">Comissão Administrativa</span>
           </div>
         </div>
       </div>
