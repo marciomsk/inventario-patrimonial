@@ -1,4 +1,4 @@
-import{t as e}from"./index-CdvLKMuX.js";function t(t){let{room:n,assets:r,states:i,sessionId:a}=t,o=r.filter(e=>!(!(n.id?e.roomId===n.id:e.localOriginal===n.label)||n.codigo&&e.plaqueta.trim()===n.codigo.trim())).sort((e,t)=>e.plaqueta.localeCompare(t.plaqueta,`pt-BR`)),s=o.filter(e=>!e.baixado),c=o.filter(e=>e.baixado).length,l=s.length,u=s.filter(e=>a&&i.get(e.id)?.conferido).length,d=l-u,f=l===0?0:Math.round(u/l*100),p=e(new Date().toISOString()),m=`
+import{t as e}from"./index-C4HgeuPt.js";function t(t){let{room:n,assets:r,states:i,sessionId:a}=t,o=r.filter(e=>!(!(n.id?e.roomId===n.id:e.localOriginal===n.label)||n.codigo&&e.plaqueta.trim()===n.codigo.trim())).sort((e,t)=>e.plaqueta.localeCompare(t.plaqueta,`pt-BR`)),s=o.filter(e=>!e.baixado),c=o.filter(e=>e.baixado).length,l=s.length,u=s.filter(e=>a&&i.get(e.id)?.conferido).length,d=l-u,f=l===0?0:Math.round(u/l*100),p=e(new Date().toISOString()),m=`
     <!DOCTYPE html>
     <html lang="pt-BR">
     <head>
@@ -259,38 +259,39 @@ import{t as e}from"./index-CdvLKMuX.js";function t(t){let{room:n,assets:r,states
       <title>Solicitação de Conserto ou Troca - ${t.numeroDocumento}</title>
       <style>
         * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-        @page { size: A4; margin: 12mm 15mm; }
-        body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: 0; padding: 0; background-color: #fff; }
+        @page { size: A4 portrait; margin: 0; }
+        body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: 0; padding: 0; background-color: #fff; width: 210mm; }
         .print-page {
-          height: 274mm;
-          max-height: 274mm;
+          width: 210mm;
+          height: 296mm;
+          max-height: 296mm;
+          box-sizing: border-box;
+          overflow: hidden;
+          padding: 11mm 14mm;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
-          box-sizing: border-box;
-          overflow: hidden;
-          padding: 4px 6px;
         }
-        header { border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        header { border-bottom: none; padding-bottom: 0; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
         .logo-title { display: flex; align-items: center; gap: 14px; }
-        .logo-title img { height: 75px; width: auto; object-fit: contain; }
+        .logo-title img { height: 65px; width: auto; object-fit: contain; }
         .title-container { text-align: center; flex: 1; }
-        h1 { font-size: 16px; font-weight: bold; color: #000; margin: 0 0 4px 0; text-transform: uppercase; }
-        .subtitle { font-size: 13px; font-weight: bold; color: #000; text-align: center; margin-bottom: 10px; text-transform: uppercase; text-decoration: underline; }
-        .meta { font-size: 12px; font-weight: bold; color: #000; text-align: right; margin-bottom: 6px; }
-        .section-title { font-size: 12px; font-weight: bold; color: #000; background-color: #e5e7eb; border: 1.5px solid #000; padding: 4px 8px; margin: 8px 0 4px 0; text-transform: uppercase; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
-        th, td { border: 1.5px solid #000; padding: 5px 8px; text-align: left; font-size: 11px; }
+        h1 { font-size: 18px; font-weight: bold; color: #000; margin: 0 0 2px 0; text-transform: uppercase; }
+        .subtitle { font-size: 14px; font-weight: bold; color: #000; text-align: center; margin-bottom: 6px; text-transform: uppercase; text-decoration: underline; }
+        .meta { font-size: 13.5px; font-weight: bold; color: #000; text-align: right; margin-bottom: 4px; }
+        .section-title { font-size: 11.5px; font-weight: bold; color: #000; background-color: #e5e7eb; border: 1.5px solid #000; padding: 3px 8px; margin: 5px 0 3px 0; text-transform: uppercase; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+        th, td { border: 1.5px solid #000; padding: 5.5px 10px; text-align: left; font-size: 13.5px; line-height: 1.25; }
         th { background-color: #e5e7eb; color: #000; width: 38%; font-weight: bold; }
         .highlight-row { background-color: #dcfce7 !important; color: #064e3b !important; font-weight: 700 !important; }
         .highlight-row td { background-color: #dcfce7 !important; color: #064e3b !important; font-weight: 700 !important; border-color: #86efac !important; }
-        .inline-grid { display: flex; justify-content: space-between; gap: 12px; }
-        .inline-grid > div { width: 50%; }
-        .decision-container { margin-top: 10px; page-break-inside: avoid; }
-        .decision-title { font-size: 12px; font-weight: bold; color: #000; margin-bottom: 6px; text-transform: uppercase; }
-        .checkbox-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-weight: bold; font-size: 11px; color: #000; }
-        .signatures { margin-top: auto; padding-top: 48px; display: flex; justify-content: space-between; page-break-inside: avoid; }
-        .sig-box { width: 46%; border-top: 1.5px solid #000; text-align: center; padding-top: 6px; font-size: 11px; font-weight: bold; color: #000; }
+        .inline-split { display: flex; justify-content: space-between; width: 100%; }
+        .inline-split > span { width: 50%; display: inline-block; }
+        .decision-container { margin-top: 6px; page-break-inside: avoid; }
+        .decision-title { font-size: 13.5px; font-weight: bold; color: #000; margin-bottom: 4px; text-transform: uppercase; }
+        .checkbox-row { display: flex; justify-content: space-between; font-weight: bold; font-size: 13.5px; color: #000; }
+        .signatures { margin-top: 34px; display: flex; justify-content: space-between; page-break-inside: avoid; }
+        .sig-box { width: 46%; border-top: 1.5px solid #000; text-align: center; padding-top: 5px; font-size: 13px; font-weight: bold; color: #000; }
         @media print {
           body { padding: 0; background: #fff; }
           button { display: none !important; }
@@ -304,7 +305,7 @@ import{t as e}from"./index-CdvLKMuX.js";function t(t){let{room:n,assets:r,states
 
       <div class="print-page">
         <div>
-          <header style="border-bottom: none; padding-bottom: 0;">
+          <header>
             <div class="logo-title">
               ${o?`<img src="${o}" alt="Clube Dores">`:``}
             </div>
@@ -316,7 +317,7 @@ import{t as e}from"./index-CdvLKMuX.js";function t(t){let{room:n,assets:r,states
           <div class="subtitle">SOLICITAÇÃO DE CONSERTO OU TROCA DE EQUIPAMENTO</div>
           <div class="meta">Documento interno Nº: <strong>${t.numeroDocumento}</strong></div>
 
-          <div style="font-size: 11.5px; margin-bottom: 8px; line-height: 1.3;">
+          <div style="font-size: 13px; margin-bottom: 6px; line-height: 1.25;">
             A/C Comissão Administrativa do Clube Recreativo Dores.<br>
             Pelo presente documento interno, venho solicitar a aprovação do orçamento em anexo, para conserto do equipamento abaixo discriminado:
           </div>
@@ -329,7 +330,7 @@ import{t as e}from"./index-CdvLKMuX.js";function t(t){let{room:n,assets:r,states
             </tr>
             <tr>
               <th>Número do patrimônio (identificação)</th>
-              <td style="font-family: monospace; font-weight: bold; font-size: 12px;">${t.plaqueta}</td>
+              <td style="font-family: monospace; font-weight: bold; font-size: 13.5px;">${t.plaqueta}</td>
             </tr>
             <tr>
               <th>Setor a qual está alocado</th>
@@ -341,7 +342,7 @@ import{t as e}from"./index-CdvLKMuX.js";function t(t){let{room:n,assets:r,states
             </tr>
             <tr class="highlight-row">
               <th>Valor do Conserto</th>
-              <td><strong style="font-size: 12px; white-space: nowrap;">R$ ${t.valorOrcado.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</strong> (Peças: <span style="white-space: nowrap;">R$ ${t.valorPecas.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</span> | Serviços: <span style="white-space: nowrap;">R$ ${t.valorServicos.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</span>)</td>
+              <td><strong style="font-size: 13.5px; white-space: nowrap;">R$ ${t.valorOrcado.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</strong> (Peças: <span style="white-space: nowrap;">R$ ${t.valorPecas.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</span> | Serviços: <span style="white-space: nowrap;">R$ ${t.valorServicos.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</span>)</td>
             </tr>
           </table>
 
@@ -357,7 +358,12 @@ import{t as e}from"./index-CdvLKMuX.js";function t(t){let{room:n,assets:r,states
             </tr>
             <tr>
               <th>Valor já gasto em consertos</th>
-              <td><span style="white-space: nowrap;">R$ ${a.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</span> &nbsp;—&nbsp; Acumulado com atual: <strong><span style="white-space: nowrap;">R$ ${c.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</span></strong></td>
+              <td>
+                <div class="inline-split">
+                  <span>R$ ${a.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</span>
+                  <span style="text-align: right;">Acumulado com atual: <strong>R$ ${c.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</strong></span>
+                </div>
+              </td>
             </tr>
             <tr>
               <th>Valor de compra de bem equivalente novo</th>
@@ -373,15 +379,25 @@ import{t as e}from"./index-CdvLKMuX.js";function t(t){let{room:n,assets:r,states
             </tr>
             <tr>
               <th>Ordem de compra serviços</th>
-              <td>OC: <strong>${t.ocServicos||`—`}</strong> &nbsp;&nbsp;|&nbsp;&nbsp; NF Serviços: <strong>${t.nfServicos||`—`}</strong></td>
+              <td>
+                <div class="inline-split">
+                  <span>OC: <strong>${t.ocServicos||`—`}</strong></span>
+                  <span>NF Serviços: <strong>${t.nfServicos||`—`}</strong></span>
+                </div>
+              </td>
             </tr>
             <tr>
               <th>Ordem de compra produtos</th>
-              <td>OC: <strong>${t.ocProdutos||`—`}</strong> &nbsp;&nbsp;|&nbsp;&nbsp; NF Peças: <strong>${t.nfPecas||`—`}</strong></td>
+              <td>
+                <div class="inline-split">
+                  <span>OC: <strong>${t.ocProdutos||`—`}</strong></span>
+                  <span>NF Peças: <strong>${t.nfPecas||`—`}</strong></span>
+                </div>
+              </td>
             </tr>
           </table>
 
-          ${t.observacoes?`<p style="margin: 4px 0; font-size: 11px;"><strong>Observações:</strong> ${t.observacoes}</p>`:``}
+          ${t.observacoes?`<p style="margin: 3px 0; font-size: 13px;"><strong>Observações:</strong> ${t.observacoes}</p>`:``}
 
           <div class="decision-container">
             <div class="decision-title">Decisão da comissão Administrativa</div>
@@ -396,11 +412,11 @@ import{t as e}from"./index-CdvLKMuX.js";function t(t){let{room:n,assets:r,states
         <div class="signatures">
           <div class="sig-box">
             Responsável pelo setor de patrimônio<br>
-            <span style="font-weight: normal; font-size: 10px;">Setor de Patrimônio e Manutenção</span>
+            <span style="font-weight: normal; font-size: 11px;">Setor de Patrimônio e Manutenção</span>
           </div>
           <div class="sig-box">
             Comissão Administrativa / Diretoria<br>
-            <span style="font-weight: normal; font-size: 10px;">Comissão Administrativa</span>
+            <span style="font-weight: normal; font-size: 11px;">Comissão Administrativa</span>
           </div>
         </div>
       </div>
