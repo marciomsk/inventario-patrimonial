@@ -509,31 +509,31 @@ export async function generateMaintenancePdfReport(data: MaintenanceReportData) 
           max-height: 296mm;
           box-sizing: border-box;
           overflow: hidden;
-          padding: 11mm 14mm;
+          padding: 8mm 13mm;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
         }
-        header { border-bottom: none; padding-bottom: 0; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+        header { border-bottom: none; padding-bottom: 0; margin-bottom: 3px; display: flex; justify-content: space-between; align-items: center; }
         .logo-title { display: flex; align-items: center; gap: 14px; }
-        .logo-title img { height: 65px; width: auto; object-fit: contain; }
+        .logo-title img { height: 62px; width: auto; object-fit: contain; }
         .title-container { text-align: center; flex: 1; }
         h1 { font-size: 18px; font-weight: bold; color: #000; margin: 0 0 2px 0; text-transform: uppercase; }
-        .subtitle { font-size: 14px; font-weight: bold; color: #000; text-align: center; margin-bottom: 6px; text-transform: uppercase; text-decoration: underline; }
-        .meta { font-size: 13.5px; font-weight: bold; color: #000; text-align: right; margin-bottom: 4px; }
-        .section-title { font-size: 11.5px; font-weight: bold; color: #000; background-color: #e5e7eb; border: 1.5px solid #000; padding: 3px 8px; margin: 5px 0 3px 0; text-transform: uppercase; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
-        th, td { border: 1.5px solid #000; padding: 5.5px 10px; text-align: left; font-size: 13.5px; line-height: 1.25; }
+        .subtitle { font-size: 14px; font-weight: bold; color: #000; text-align: center; margin-bottom: 5px; text-transform: uppercase; text-decoration: underline; }
+        .meta { font-size: 13px; font-weight: bold; color: #000; text-align: right; margin-bottom: 3px; }
+        .section-title { font-size: 11px; font-weight: bold; color: #000; background-color: #e5e7eb; border: 1.5px solid #000; padding: 2.5px 7px; margin: 4px 0 2px 0; text-transform: uppercase; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 3px; }
+        th, td { border: 1.5px solid #000; padding: 4.5px 9px; text-align: left; font-size: 13px; line-height: 1.2; }
         th { background-color: #e5e7eb; color: #000; width: 38%; font-weight: bold; }
         .highlight-row { background-color: #dcfce7 !important; color: #064e3b !important; font-weight: 700 !important; }
         .highlight-row td { background-color: #dcfce7 !important; color: #064e3b !important; font-weight: 700 !important; border-color: #86efac !important; }
         .inline-split { display: flex; justify-content: space-between; width: 100%; }
-        .inline-split > span { width: 50%; display: inline-block; }
-        .decision-container { margin-top: 6px; page-break-inside: avoid; }
-        .decision-title { font-size: 13.5px; font-weight: bold; color: #000; margin-bottom: 4px; text-transform: uppercase; }
-        .checkbox-row { display: flex; justify-content: space-between; font-weight: bold; font-size: 13.5px; color: #000; }
-        .signatures { margin-top: 34px; display: flex; justify-content: space-between; page-break-inside: avoid; }
-        .sig-box { width: 46%; border-top: 1.5px solid #000; text-align: center; padding-top: 5px; font-size: 13px; font-weight: bold; color: #000; }
+        .inline-split > span { width: 50%; display: inline-block; white-space: nowrap; }
+        .decision-container { margin-top: 5px; page-break-inside: avoid; }
+        .decision-title { font-size: 13px; font-weight: bold; color: #000; margin-bottom: 3px; text-transform: uppercase; }
+        .checkbox-row { display: flex; justify-content: space-between; font-weight: bold; font-size: 13px; color: #000; }
+        .signatures { margin-top: 24px; display: flex; justify-content: space-between; page-break-inside: avoid; }
+        .sig-box { width: 46%; border-top: 1.5px solid #000; text-align: center; padding-top: 4px; font-size: 12.5px; font-weight: bold; color: #000; }
         @media print {
           body { padding: 0; background: #fff; }
           button { display: none !important; }
@@ -559,7 +559,7 @@ export async function generateMaintenancePdfReport(data: MaintenanceReportData) 
           <div class="subtitle">SOLICITAÇÃO DE CONSERTO OU TROCA DE EQUIPAMENTO</div>
           <div class="meta">Documento interno Nº: <strong>${maintenance.numeroDocumento}</strong></div>
 
-          <div style="font-size: 13px; margin-bottom: 6px; line-height: 1.25;">
+          <div style="font-size: 12.5px; margin-bottom: 5px; line-height: 1.2;">
             A/C Comissão Administrativa do Clube Recreativo Dores.<br>
             Pelo presente documento interno, venho solicitar a aprovação do orçamento em anexo, para conserto do equipamento abaixo discriminado:
           </div>
@@ -572,7 +572,7 @@ export async function generateMaintenancePdfReport(data: MaintenanceReportData) 
             </tr>
             <tr>
               <th>Número do patrimônio (identificação)</th>
-              <td style="font-family: monospace; font-weight: bold; font-size: 13.5px;">${maintenance.plaqueta}</td>
+              <td style="font-family: monospace; font-weight: bold; font-size: 13px;">${maintenance.plaqueta}</td>
             </tr>
             <tr>
               <th>Setor a qual está alocado</th>
@@ -584,7 +584,7 @@ export async function generateMaintenancePdfReport(data: MaintenanceReportData) 
             </tr>
             <tr class="highlight-row">
               <th>Valor do Conserto</th>
-              <td><strong style="font-size: 13.5px; white-space: nowrap;">R$ ${maintenance.valorOrcado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong> (Peças: <span style="white-space: nowrap;">R$ ${maintenance.valorPecas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span> | Serviços: <span style="white-space: nowrap;">R$ ${maintenance.valorServicos.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>)</td>
+              <td><strong style="font-size: 13px; white-space: nowrap;">R$ ${maintenance.valorOrcado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong> (Peças: <span style="white-space: nowrap;">R$ ${maintenance.valorPecas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span> | Serviços: <span style="white-space: nowrap;">R$ ${maintenance.valorServicos.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>)</td>
             </tr>
           </table>
 
@@ -603,7 +603,7 @@ export async function generateMaintenancePdfReport(data: MaintenanceReportData) 
               <td>
                 <div class="inline-split">
                   <span>R$ ${totalPastSpent.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-                  <span style="text-align: right;">Acumulado com atual: <strong>R$ ${gastoAcumuladoTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong></span>
+                  <span style="text-align: right;">Acumulado com atual: <strong style="white-space: nowrap;">R$ ${gastoAcumuladoTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong></span>
                 </div>
               </td>
             </tr>
@@ -639,7 +639,7 @@ export async function generateMaintenancePdfReport(data: MaintenanceReportData) 
             </tr>
           </table>
 
-          ${maintenance.observacoes ? `<p style="margin: 3px 0; font-size: 13px;"><strong>Observações:</strong> ${maintenance.observacoes}</p>` : ''}
+          ${maintenance.observacoes ? `<p style="margin: 3px 0; font-size: 12.5px;"><strong>Observações:</strong> ${maintenance.observacoes}</p>` : ''}
 
           <div class="decision-container">
             <div class="decision-title">Decisão da comissão Administrativa</div>
@@ -653,12 +653,10 @@ export async function generateMaintenancePdfReport(data: MaintenanceReportData) 
 
         <div class="signatures">
           <div class="sig-box">
-            Responsável pelo setor de patrimônio<br>
-            <span style="font-weight: normal; font-size: 11px;">Setor de Patrimônio e Manutenção</span>
+            Responsável pelo setor de patrimônio
           </div>
           <div class="sig-box">
-            Comissão Administrativa / Diretoria<br>
-            <span style="font-weight: normal; font-size: 11px;">Comissão Administrativa</span>
+            Comissão Administrativa / Diretoria
           </div>
         </div>
       </div>
