@@ -1,4 +1,4 @@
-import{t as e}from"./index-Bl00AqKe.js";function t(t){let{room:n,assets:r,states:i,sessionId:a}=t,o=r.filter(e=>!(!(n.id?e.roomId===n.id:e.localOriginal===n.label)||n.codigo&&e.plaqueta.trim()===n.codigo.trim())).sort((e,t)=>e.plaqueta.localeCompare(t.plaqueta,`pt-BR`)),s=o.filter(e=>!e.baixado),c=o.filter(e=>e.baixado).length,l=s.length,u=s.filter(e=>a&&i.get(e.id)?.conferido).length,d=l-u,f=l===0?0:Math.round(u/l*100),p=e(new Date().toISOString()),m=`
+import{t as e}from"./index-DURbinpe.js";function t(t){let{room:n,assets:r,states:i,sessionId:a}=t,o=r.filter(e=>!(!(n.id?e.roomId===n.id:e.localOriginal===n.label)||n.codigo&&e.plaqueta.trim()===n.codigo.trim())).sort((e,t)=>e.plaqueta.localeCompare(t.plaqueta,`pt-BR`)),s=o.filter(e=>!e.baixado),c=o.filter(e=>e.baixado).length,l=s.length,u=s.filter(e=>a&&i.get(e.id)?.conferido).length,d=l-u,f=l===0?0:Math.round(u/l*100),p=e(new Date().toISOString()),m=`
     <!DOCTYPE html>
     <html lang="pt-BR">
     <head>
@@ -251,16 +251,16 @@ import{t as e}from"./index-Bl00AqKe.js";function t(t){let{room:n,assets:r,states
       </div>
     </body>
     </html>
-  `;let l=window.open(``,`_blank`);l&&(l.document.write(c),l.document.close())}async function i(t){let{maintenance:n,asset:r,room:i,pastCount:a,totalPastSpent:o}=t,s=e(new Date().toISOString()),c=``;try{let e=typeof window<`u`?window.location.origin:``,t=await fetch(`${e}/logo-dores.png`);if(t.ok){let e=await t.blob();c=await new Promise(t=>{let n=new FileReader;n.onloadend=()=>t(n.result),n.readAsDataURL(e)})}}catch{}let l=n.valorBemNovo??0,u=o+n.valorOrcado,d=l>0?Math.round(u/l*100):0,f=`
+  `;let l=window.open(``,`_blank`);l&&(l.document.write(c),l.document.close())}async function i(e){let{maintenance:t,asset:n,room:r,pastCount:i,totalPastSpent:a}=e,o=``;try{let e=typeof window<`u`?window.location.origin:``,t=await fetch(`${e}/logo-dores.png`);if(t.ok){let e=await t.blob();o=await new Promise(t=>{let n=new FileReader;n.onloadend=()=>t(n.result),n.readAsDataURL(e)})}}catch{}let s=t.valorBemNovo??0,c=a+t.valorOrcado,l=s>0?Math.round(c/s*100):0,u=`
     <!DOCTYPE html>
     <html lang="pt-BR">
     <head>
       <meta charset="UTF-8">
-      <title>Solicitação de Conserto ou Troca - ${n.numeroDocumento}</title>
+      <title>Solicitação de Conserto ou Troca - ${t.numeroDocumento}</title>
       <style>
         * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
-        @page { size: A4; margin: 8mm 10mm; }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #14211b; margin: 0; padding: 0; font-size: 14px; }
+        @page { size: A4; margin: 12mm 15mm; }
+        body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: 0; padding: 0; background-color: #fff; }
         .print-page {
           height: 274mm;
           max-height: 274mm;
@@ -269,29 +269,30 @@ import{t as e}from"./index-Bl00AqKe.js";function t(t){let{room:n,assets:r,states
           justify-content: space-between;
           box-sizing: border-box;
           overflow: hidden;
-          padding: 8px 12px;
+          padding: 4px 6px;
         }
-        header { border-bottom: 2px solid #0f5132; padding-bottom: 6px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; }
+        header { border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
         .logo-title { display: flex; align-items: center; gap: 14px; }
-        .logo-title img { height: 64px; width: auto; object-fit: contain; }
-        h1 { font-size: 20px; color: #0f5132; margin: 0; }
-        .subtitle { font-size: 15px; font-weight: bold; color: #33443b; text-align: center; margin-bottom: 12px; }
-        .meta { font-size: 12px; color: #4d6057; text-align: right; margin-bottom: 8px; }
-        .section-title { font-size: 13.5px; font-weight: bold; color: #0f5132; background: #eef3ef; padding: 5px 10px; border-left: 4px solid #0f5132; margin: 10px 0 6px 0; text-transform: uppercase; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 8px; }
-        th, td { border: 1px solid #cdd9d2; padding: 9px 12px; text-align: left; font-size: 14px; }
-        th { background: #f7faf8; color: #33443b; width: 28%; font-weight: 600; }
+        .logo-title img { height: 75px; width: auto; object-fit: contain; }
+        .title-container { text-align: center; flex: 1; }
+        h1 { font-size: 16px; font-weight: bold; color: #000; margin: 0 0 4px 0; text-transform: uppercase; }
+        .subtitle { font-size: 13px; font-weight: bold; color: #000; text-align: center; margin-bottom: 10px; text-transform: uppercase; text-decoration: underline; }
+        .meta { font-size: 12px; font-weight: bold; color: #000; text-align: right; margin-bottom: 6px; }
+        .section-title { font-size: 12px; font-weight: bold; color: #000; background-color: #e5e7eb; border: 1.5px solid #000; padding: 4px 8px; margin: 8px 0 4px 0; text-transform: uppercase; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+        th, td { border: 1.5px solid #000; padding: 5px 8px; text-align: left; font-size: 11px; }
+        th { background-color: #e5e7eb; color: #000; width: 38%; font-weight: bold; }
         .highlight-row { background-color: #dcfce7 !important; color: #064e3b !important; font-weight: 700 !important; }
         .highlight-row td { background-color: #dcfce7 !important; color: #064e3b !important; font-weight: 700 !important; border-color: #86efac !important; }
-        .inline-grid { display: flex; justify-content: space-between; gap: 16px; }
+        .inline-grid { display: flex; justify-content: space-between; gap: 12px; }
         .inline-grid > div { width: 50%; }
-        .decision-box { border: 2px dashed #0f5132; padding: 12px 16px; border-radius: 8px; margin-top: 12px; background: #fcfdfc; page-break-inside: avoid; }
-        .decision-box h3 { margin: 0 0 6px 0; font-size: 14px; color: #0f5132; }
-        .checkbox-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 8px; font-weight: bold; font-size: 13px; }
-        .signatures { margin-top: auto; padding-top: 60px; display: flex; justify-content: space-between; page-break-inside: avoid; }
-        .sig-box { width: 45%; border-top: 1px solid #33443b; text-align: center; padding-top: 8px; font-size: 12.5px; }
+        .decision-container { margin-top: 10px; page-break-inside: avoid; }
+        .decision-title { font-size: 12px; font-weight: bold; color: #000; margin-bottom: 6px; text-transform: uppercase; }
+        .checkbox-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-weight: bold; font-size: 11px; color: #000; }
+        .signatures { margin-top: auto; padding-top: 48px; display: flex; justify-content: space-between; page-break-inside: avoid; }
+        .sig-box { width: 46%; border-top: 1.5px solid #000; text-align: center; padding-top: 6px; font-size: 11px; font-weight: bold; color: #000; }
         @media print {
-          body { padding: 0; }
+          body { padding: 0; background: #fff; }
           button { display: none !important; }
         }
       </style>
@@ -303,103 +304,90 @@ import{t as e}from"./index-Bl00AqKe.js";function t(t){let{room:n,assets:r,states
 
       <div class="print-page">
         <div>
-          <div class="logo-title">
-            ${c?`<img src="${c}" alt="Clube Dores">`:``}
-            <div>
-              <h1>CLUBE RECREATIVO DORES</h1>
-              <div style="font-size: 12px; color: #4d6057;">Setor de Patrimônio e Manutenção</div>
+          <header style="border-bottom: none; padding-bottom: 0;">
+            <div class="logo-title">
+              ${o?`<img src="${o}" alt="Clube Dores">`:``}
             </div>
-          </div>
+            <div class="title-container">
+              <h1>CLUBE RECREATIVO DORES</h1>
+            </div>
+          </header>
+
           <div class="subtitle">SOLICITAÇÃO DE CONSERTO OU TROCA DE EQUIPAMENTO</div>
-          <div class="meta">Documento Interno Nº: <strong>${n.numeroDocumento}</strong> · Data: ${s}</div>
+          <div class="meta">Documento interno Nº: <strong>${t.numeroDocumento}</strong></div>
 
-          <p style="margin-top: 6px; margin-bottom: 10px; font-size: 14px;">
-            A/C <strong>Comissão Administrativa do Clube Recreativo Dores</strong>.<br>
-            Pelo presente documento interno, venho solicitar a aprovação do orçamento em anexo para conserto do equipamento abaixo discriminado:
-          </p>
+          <div style="font-size: 11.5px; margin-bottom: 8px; line-height: 1.3;">
+            A/C Comissão Administrativa do Clube Recreativo Dores.<br>
+            Pelo presente documento interno, venho solicitar a aprovação do orçamento em anexo, para conserto do equipamento abaixo discriminado:
+          </div>
 
-          <div class="section-title">Identificação do Bem</div>
+          <div class="section-title">IDENTIFICAÇÃO DO BEM</div>
           <table>
             <tr>
-              <th>Equipamento / Descrição</th>
-              <td><strong>${r?.descricao??`Equipamento / Plaqueta `+n.plaqueta}</strong></td>
+              <th>Equipamento</th>
+              <td><strong>${n?.descricao??`Equipamento / Plaqueta `+t.plaqueta}</strong></td>
             </tr>
             <tr>
-              <th>Número do Patrimônio (Plaqueta)</th>
-              <td style="font-family: monospace; font-weight: bold; font-size: 14.5px;">${n.plaqueta}</td>
+              <th>Número do patrimônio (identificação)</th>
+              <td style="font-family: monospace; font-weight: bold; font-size: 12px;">${t.plaqueta}</td>
             </tr>
             <tr>
-              <th>Setor / Localização</th>
-              <td>${i?.label??r?.localOriginal??`Não informado`}</td>
+              <th>Setor a qual está alocado</th>
+              <td>${r?.label??n?.localOriginal??`Não informado`}</td>
             </tr>
             <tr>
-              <th>Responsável pelo Setor</th>
-              <td>${i?.responsavel??`Não informado`}</td>
-            </tr>
-            <tr>
-              <th>Manutenção Proposta / Serviço</th>
-              <td>${n.manutencaoProposta}</td>
+              <th>Manutenção proposta</th>
+              <td>${t.manutencaoProposta}</td>
             </tr>
             <tr class="highlight-row">
-              <th>Valor do Conserto (Orçado)</th>
-              <td><strong style="font-size: 14.5px; white-space: nowrap;">R$ ${n.valorOrcado.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</strong> (Peças: <span style="white-space: nowrap;">R$ ${n.valorPecas.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</span> | Serviços: <span style="white-space: nowrap;">R$ ${n.valorServicos.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</span>)</td>
+              <th>Valor do Conserto</th>
+              <td><strong style="font-size: 12px; white-space: nowrap;">R$ ${t.valorOrcado.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</strong> (Peças: <span style="white-space: nowrap;">R$ ${t.valorPecas.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</span> | Serviços: <span style="white-space: nowrap;">R$ ${t.valorServicos.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</span>)</td>
             </tr>
           </table>
 
-          <div class="section-title">Informações Adicionais e Viabilidade</div>
+          <div class="section-title">INFORMAÇÕES ADICIONAIS</div>
           <table>
             <tr>
-              <th>Data de Aquisição do Bem</th>
-              <td>${r?.dataAquisicao||`Não informada`}</td>
+              <th>Data da aquisição</th>
+              <td>${n?.dataAquisicao||`Não informada`}</td>
             </tr>
             <tr>
-              <th>Quantidade de Consertos Anteriores</th>
-              <td>${a} manutenção(ões) registrada(s)</td>
+              <th>Quantidade de consertos já realizadas</th>
+              <td>${i} manutenção(ões) registrada(s)</td>
             </tr>
             <tr>
-              <th>Valor Já Gasto em Consertos Anteriores</th>
-              <td><span style="white-space: nowrap;">R$ ${o.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</span></td>
-            </tr>
-            <tr class="highlight-row">
-              <th>Gasto Acumulado (Anteriores + Atual)</th>
-              <td><strong><span style="white-space: nowrap;">R$ ${u.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</span></strong></td>
+              <th>Valor já gasto em consertos</th>
+              <td><span style="white-space: nowrap;">R$ ${a.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</span> &nbsp;—&nbsp; Acumulado com atual: <strong><span style="white-space: nowrap;">R$ ${c.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</span></strong></td>
             </tr>
             <tr>
-              <th>Valor de Compra de Bem Novo Equivalente</th>
-              <td>${l>0?`<span style="white-space: nowrap;">R$ ${l.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</span> (Já gastos <strong style="color: #064e3b;">${d}%</strong> do valor de um bem novo)`:`Não informado`}</td>
+              <th>Valor de compra de bem equivalente novo</th>
+              <td>${s>0?`<span style="white-space: nowrap;">R$ ${s.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</span> (Já gastos <strong style="color: #000;">${l}%</strong> do valor de um bem novo)`:`Não informado`}</td>
             </tr>
             <tr>
-              <th>Fornecedor Indicado</th>
-              <td>${n.fornecedor} ${n.codigoFornecedor?`(Cód. ${n.codigoFornecedor})`:``}</td>
+              <th>Responsável do setor</th>
+              <td>${r?.responsavel||`Não informado`}</td>
             </tr>
             <tr>
-              <th>Ordens de Compra (OC)</th>
-              <td>
-                <div class="inline-grid">
-                  <div>Serviços: <strong>${n.ocServicos||`—`}</strong></div>
-                  <div>Produtos: <strong>${n.ocProdutos||`—`}</strong></div>
-                </div>
-              </td>
+              <th>Fornecedor</th>
+              <td>${t.fornecedor} ${t.codigoFornecedor?`(Cód. ${t.codigoFornecedor})`:``}</td>
             </tr>
             <tr>
-              <th>Notas Fiscais (NF)</th>
-              <td>
-                <div class="inline-grid">
-                  <div>Peças: <strong>${n.nfPecas||`—`}</strong></div>
-                  <div>Serviços: <strong>${n.nfServicos||`—`}</strong></div>
-                </div>
-              </td>
+              <th>Ordem de compra serviços</th>
+              <td>OC: <strong>${t.ocServicos||`—`}</strong> &nbsp;&nbsp;|&nbsp;&nbsp; NF Serviços: <strong>${t.nfServicos||`—`}</strong></td>
+            </tr>
+            <tr>
+              <th>Ordem de compra produtos</th>
+              <td>OC: <strong>${t.ocProdutos||`—`}</strong> &nbsp;&nbsp;|&nbsp;&nbsp; NF Peças: <strong>${t.nfPecas||`—`}</strong></td>
             </tr>
           </table>
 
-          ${n.observacoes?`<p style="margin: 6px 0; font-size: 13.5px;"><strong>Observações:</strong> ${n.observacoes}</p>`:``}
+          ${t.observacoes?`<p style="margin: 4px 0; font-size: 11px;"><strong>Observações:</strong> ${t.observacoes}</p>`:``}
 
-          <div class="decision-box">
-            <h3>Decisão da Comissão Administrativa</h3>
-            <p style="margin: 0 0 6px 0; font-size: 13px;">Favor assinalar a opção aprovada:</p>
+          <div class="decision-container">
+            <div class="decision-title">Decisão da comissão Administrativa</div>
             <div class="checkbox-row">
-              <div>( &nbsp; &nbsp; ) Conserto Conforme Orçamento</div>
-              <div>( &nbsp; &nbsp; ) Compra de Equipamento Novo</div>
+              <div>( &nbsp; &nbsp; ) Conserto conforme orçamento</div>
+              <div>( &nbsp; &nbsp; ) Compra de equipamento novo</div>
               <div>( &nbsp; &nbsp; ) Reprovado</div>
             </div>
           </div>
@@ -407,18 +395,18 @@ import{t as e}from"./index-Bl00AqKe.js";function t(t){let{room:n,assets:r,states
 
         <div class="signatures">
           <div class="sig-box">
-            Responsável pelo Setor de Patrimônio<br>
-            <strong>Setor de Patrimônio e Manutenção</strong>
+            Responsável pelo setor de patrimônio<br>
+            <span style="font-weight: normal; font-size: 10px;">Setor de Patrimônio e Manutenção</span>
           </div>
           <div class="sig-box">
-            Assinatura da Comissão / Gestor / Diretoria<br>
-            <strong>Comissão Administrativa</strong>
+            Comissão Administrativa / Diretoria<br>
+            <span style="font-weight: normal; font-size: 10px;">Comissão Administrativa</span>
           </div>
         </div>
       </div>
     </body>
     </html>
-  `,p=window.open(``,`_blank`);p&&(p.document.write(f),p.document.close())}async function a(e){let{notice:t}=e,n=``;try{let e=typeof window<`u`?window.location.origin:``,t=await fetch(`${e}/logo-dores.png`);if(t.ok){let e=await t.blob();n=await new Promise(t=>{let n=new FileReader;n.onloadend=()=>t(n.result),n.readAsDataURL(e)})}}catch{}let r=t.tipoMovimentacao,i=r===`AQUISICAO`,a=r===`TRANSFERENCIA`,o=r===`REMESSA_CONSERTO`,s=r===`BAIXA`,c=e=>e?`[ X ]`:`[ &nbsp; ]`,l=t.salaOrigem;if(!l){let e=new Set(t.itens.map(e=>e.salaOrigem).filter(Boolean));l=e.size===1?[...e][0]:e.size>1?`Diversas / Múltiplos setores`:`Setor de Patrimônio`}let u=`
+  `,d=window.open(``,`_blank`);d&&(d.document.write(u),d.document.close())}async function a(e){let{notice:t}=e,n=``;try{let e=typeof window<`u`?window.location.origin:``,t=await fetch(`${e}/logo-dores.png`);if(t.ok){let e=await t.blob();n=await new Promise(t=>{let n=new FileReader;n.onloadend=()=>t(n.result),n.readAsDataURL(e)})}}catch{}let r=t.tipoMovimentacao,i=r===`AQUISICAO`,a=r===`TRANSFERENCIA`,o=r===`REMESSA_CONSERTO`,s=r===`BAIXA`,c=e=>e?`[ X ]`:`[ &nbsp; ]`,l=t.salaOrigem;if(!l){let e=new Set(t.itens.map(e=>e.salaOrigem).filter(Boolean));l=e.size===1?[...e][0]:e.size>1?`Diversas / Múltiplos setores`:`Setor de Patrimônio`}let u=`
     <!DOCTYPE html>
     <html lang="pt-BR">
     <head>
