@@ -169,12 +169,12 @@ export async function parseSeniorMaintenanceCsv(buffer: ArrayBuffer, fileName: s
     }
   }
 
-  // Deduplicação contra o banco existente
+  // Deduplicação segura e estrita contra o banco existente (plaqueta + data + valorOrcado + resumo do serviço)
   const existing = await db.maintenances.toArray();
   const existingKeys = new Set(
     existing.map(
       (m) =>
-        `${plaquetaKey(m.plaqueta)}|${m.numeroManutencaoSenior ?? ''}|${m.dataSolicitacao.substring(0, 10)}|${m.valorOrcado}`,
+        `${plaquetaKey(m.plaqueta)}|${m.dataSolicitacao.substring(0, 10)}|${m.valorOrcado}|${m.manutencaoProposta.toLocaleUpperCase('pt-BR')}`,
     ),
   );
 
@@ -182,11 +182,11 @@ export async function parseSeniorMaintenanceCsv(buffer: ArrayBuffer, fileName: s
   const filtered: typeof maintenances = [];
 
   for (const m of maintenances) {
-    const k = `${plaquetaKey(m.plaqueta)}|${m.numeroManutencaoSenior ?? ''}|${m.dataSolicitacao.substring(0, 10)}|${m.valorOrcado}`;
+    const k = `${plaquetaKey(m.plaqueta)}|${m.dataSolicitacao.substring(0, 10)}|${m.valorOrcado}|${m.manutencaoProposta.toLocaleUpperCase('pt-BR')}`;
     if (existingKeys.has(k)) {
       duplicates += 1;
     } else {
-      existingKeys.add(k);
+    existingKeys.add(k);
       filtered.push(m);
     }
   }

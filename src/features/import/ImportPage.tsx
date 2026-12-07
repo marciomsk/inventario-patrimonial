@@ -21,6 +21,12 @@ import {
   type SeniorImportPreview,
 } from '../../services/import/seniorMaintenanceImport';
 import {
+  downloadMaintenanceTemplate,
+  parseMaintenanceTemplateCsv,
+  applyMaintenanceTemplateImport,
+  type MaintenanceImportPreview,
+} from '../../services/import/maintenanceTemplateImport';
+import {
   downloadNewAssetsTemplate,
   parseNewAssetsCsv,
   applyNewAssetsCsvImport,
@@ -57,6 +63,13 @@ export function ImportPage() {
   const [inspectingSenior, setInspectingSenior] = useState(false);
   const [applyingSenior, setApplyingSenior] = useState(false);
   const [seniorDone, setSeniorDone] = useState<number | null>(null);
+
+  const maintenanceTemplateInputRef = useRef<HTMLInputElement>(null);
+  const [maintenanceTemplateFileName, setMaintenanceTemplateFileName] = useState<string | null>(null);
+  const [maintenanceTemplatePreview, setMaintenanceTemplatePreview] = useState<MaintenanceImportPreview | null>(null);
+  const [inspectingMaintenanceTemplate, setInspectingMaintenanceTemplate] = useState(false);
+  const [applyingMaintenanceTemplate, setApplyingMaintenanceTemplate] = useState(false);
+  const [maintenanceTemplateDone, setMaintenanceTemplateDone] = useState<number | null>(null);
 
   const newAssetsInputRef = useRef<HTMLInputElement>(null);
   const [newAssetsFileName, setNewAssetsFileName] = useState<string | null>(null);
@@ -128,6 +141,39 @@ export function ImportPage() {
       push(caught instanceof Error ? caught.message : 'Falha ao aplicar importação de manutenções.', 'error');
     } finally {
       setApplyingSenior(false);
+    }
+  }
+
+  async function handleMaintenanceTemplateFile(file: File | undefined) {
+    if (!file) return;
+    setMaintenanceTemplateFileName(file.name);
+    setInspectingMaintenanceTemplate(true);
+    setMaintenanceTemplateDone(null);
+    try {
+      const buffer = await file.arrayBuffer();
+      const result = await parseMaintenanceTemplateCsv(buffer, file.name);
+      setMaintenanceTemplatePreview(result);
+      push('Prévia da planilha modelo de manutenções gerada com sucesso.', 'success');
+    } catch (caught) {
+      push(caught instanceof Error ? caught.message : 'Falha ao ler o arquivo CSV de manutenções.', 'error');
+    } finally {
+      setInspectingMaintenanceTemplate(false);
+      if (maintenanceTemplateInputRef.current) maintenanceTemplateInputRef.current.value = '';
+    }
+  }
+
+  async function applyMaintenanceTemplate() {
+    if (!maintenanceTemplatePreview) return;
+    setApplyingMaintenanceTemplate(true);
+    try {
+      const count = await applyMaintenanceTemplateImport(maintenanceTemplatePreview);
+      setMaintenanceTemplateDone(count);
+      setMaintenanceTemplatePreview(null);
+      push(`${count} manutenções anexadas com sucesso.`, 'success');
+    } catch (caught) {
+      push(caught instanceof Error ? caught.message : 'Falha ao aplicar manutenções.', 'error');
+    } finally {
+      setApplyingMaintenanceTemplate(false);
     }
   }
   const stored = useLiveQuery(
@@ -473,6 +519,76 @@ export function ImportPage() {
                   onClick={applySenior}
                 >
                   {applyingSenior ? 'Importando...' : 'Confirmar importação de manutenções'}
+                </Button>
+              </div>
+            ) : null}
+          </Card>
+        </div>
+
+        <div style={{ marginTop: '20px' }}>
+          <Card className="import-grid__main">
+            <CardHeader title="Anexar Manutenções via Planilha Modelo (.csv)" icon="upload" />
+            <div style={{ marginBottom: '16px' }}>
+              <Button
+                variant="secondary"
+                icon="download"
+                onClick={() => {
+                  downloadMaintenanceTemplate();
+                  push('Baixando planilha modelo de manutenções (.csv)...', 'info');
+                }}
+              >
+                Baixar Planilha Modelo de Manutenções (.csv)
+              </Button>
+            </div>
+            <input
+              ref={maintenanceTemplateInputRef}
+              type="file"
+              accept=".csv"
+              className="sr-only"
+              onChange={(e) => void handleMaintenanceTemplateFile(e.target.files?.[0])}
+            />
+            <button
+              type="button"
+              className="dropzone"
+              onClick={() => maintenanceTemplateInputRef.current?.click()}
+              disabled={inspectingMaintenanceTemplate || applyingMaintenanceTemplate}
+            >
+              <span className="dropzone__icon">
+                <Icon name="file" size={28} />
+              </span>
+              <span className="dropzone__title">
+                {maintenanceTemplateFileName ?? 'Clique para selecionar o CSV de manutenções'}
+              </span>
+              <span className="dropzone__subtitle">
+                UTF-8 com BOM ou UTF-8, separador ; ou ,
+              </span>
+            </button>
+
+            {maintenanceTemplateDone !== null ? (
+              <div className="alert alert--success" style={{ marginTop: '16px' }}>
+                <Icon name="check" size={18} />
+                <div>
+                  <strong>Anexo de manutenções concluído</strong>
+                  <span>{formatNumber(maintenanceTemplateDone)} manutenções novas anexadas com sucesso.</span>
+                </div>
+              </div>
+            ) : null}
+
+            {maintenanceTemplatePreview ? (
+              <div style={{ marginTop: '16px' }} className="form-stack">
+                <div className="box" style={{ background: '#f7faf8', padding: '12px', borderRadius: '8px' }}>
+                  <p><strong>Arquivo:</strong> {maintenanceTemplatePreview.fileName} ({formatFileSize(maintenanceTemplatePreview.fileSize)})</p>
+                  <p><strong>Linhas válidas:</strong> {formatNumber(maintenanceTemplatePreview.validRows)} (Linhas inválidas / ignoradas: {formatNumber(maintenanceTemplatePreview.ignoredRows)})</p>
+                  <p><strong>Manutenções novas anexadas:</strong> {formatNumber(maintenanceTemplatePreview.newMaintenancesCount)}</p>
+                  <p><strong>Duplicadas ignoradas:</strong> {formatNumber(maintenanceTemplatePreview.duplicateCount)}</p>
+                </div>
+                <Button
+                  variant="primary"
+                  icon="upload"
+                  disabled={applyingMaintenanceTemplate || maintenanceTemplatePreview.newMaintenancesCount === 0}
+                  onClick={applyMaintenanceTemplate}
+                >
+                  {applyingMaintenanceTemplate ? 'Anexando...' : 'Aplicar anexo de manutenções'}
                 </Button>
               </div>
             ) : null}
