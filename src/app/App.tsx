@@ -40,6 +40,9 @@ const MaintenancePage = lazy(() =>
 const MovementPage = lazy(() =>
   import('../features/movement/MovementPage').then((module) => ({ default: module.MovementPage })),
 );
+const PurchaseRequestPage = lazy(() =>
+  import('../features/purchase/PurchaseRequestPage').then((module) => ({ default: module.PurchaseRequestPage })),
+);
 
 function RouteFallback() {
   return (
@@ -65,6 +68,7 @@ export function App() {
                 <Route path="nao-cadastrados" element={<UnknownPage />} />
                 <Route path="salas" element={<RoomsPage />} />
                 <Route path="manutencao" element={<MaintenancePage />} />
+                <Route path="compras" element={<PurchaseRequestPage />} />
                 <Route path="movimentacao" element={<MovementPage />} />
                 <Route path="importar" element={<ImportPage />} />
                 <Route path="exportar" element={<ExportPage />} />

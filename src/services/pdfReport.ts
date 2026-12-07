@@ -1,4 +1,4 @@
-import type { Asset, AssetSessionState, InventoryEvent, Maintenance, MovementNotice, Room } from '../domain/types';
+import type { Asset, AssetSessionState, InventoryEvent, Maintenance, MovementNotice, PurchaseRequest, Room } from '../domain/types';
 import { formatDateTime } from '../domain/format';
 
 export interface RoomReportData {
@@ -883,6 +883,196 @@ export async function generateMovementPdfReport(data: MovementReportData) {
           <div class="sig-box">
             Autorizado por (Patrimônio / Diretoria)<br>
             <strong>Setor de Patrimônio — Clube Dores</strong>
+          </div>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  const win = window.open('', '_blank');
+  if (win) {
+    win.document.write(html);
+    win.document.close();
+  }
+}
+
+export interface PurchaseRequestReportData {
+  request: PurchaseRequest;
+}
+
+export async function generatePurchaseRequestPdfReport(request: PurchaseRequest) {
+  let logoBase64 = '';
+  try {
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const res = await fetch(`${origin}/logo-dores.png`);
+    if (res.ok) {
+      const blob = await res.blob();
+      logoBase64 = await new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.readAsDataURL(blob);
+      });
+    }
+  } catch {
+    // Fallback silencioso
+  }
+
+  const minRows = 6;
+  const items = [...request.itens];
+  while (items.length < minRows) {
+    items.push({
+      id: `empty-${items.length}`,
+      descricao: '',
+      quantidade: 0,
+      valorUnitario: undefined,
+    });
+  }
+
+  const isAprovado = request.decisao === 'aprovado';
+  const isReprovado = request.decisao === 'reprovado';
+
+  const [yearPart, monthPart, dayPart] = request.dataSolicitacao.split('-');
+  const dataFormatada = dayPart && monthPart && yearPart ? `${dayPart}/${monthPart}/${yearPart}` : request.dataSolicitacao;
+
+  const html = `
+    <!DOCTYPE html>
+    <html lang="pt-BR">
+    <head>
+      <meta charset="UTF-8">
+      <title>Solicitação de Aprovação de Compra - ${request.numeroDocumento}</title>
+      <style>
+        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        @page { size: A4 portrait; margin: 0; }
+        body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: 0; padding: 0; background-color: #fff; width: 210mm; }
+        .print-page {
+          width: 210mm;
+          height: 296mm;
+          max-height: 296mm;
+          box-sizing: border-box;
+          overflow: hidden;
+          padding: 10mm 14mm;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+        header { border-bottom: none; padding-bottom: 0; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+        .logo-title { display: flex; align-items: center; gap: 12px; }
+        .logo-title img { height: 58px; width: auto; object-fit: contain; }
+        .title-container { text-align: center; flex: 1; }
+        h1 { font-size: 17px; font-weight: bold; color: #000; margin: 0 0 1px 0; text-transform: uppercase; }
+        .subtitle { font-size: 13px; font-weight: bold; color: #000; text-align: center; margin-bottom: 4px; text-transform: uppercase; }
+        .meta { font-size: 12.5px; font-weight: bold; color: #000; text-align: right; margin-bottom: 4px; }
+        .section-title { font-size: 11px; font-weight: bold; color: #000; background-color: #e5e7eb; border: 1px solid #000; padding: 3px 6px; margin: 4px 0 2px 0; text-transform: uppercase; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+        th, td { border: 1px solid #000; padding: 4px 8px; text-align: left; font-size: 11.5px; line-height: 1.15; }
+        th { background-color: #e5e7eb; color: #000; font-weight: bold; text-transform: uppercase; font-size: 11px; }
+        .empty-row td { height: 18px; }
+        .decision-container { margin-top: 6px; page-break-inside: avoid; }
+        .decision-title { font-size: 11px; font-weight: bold; color: #000; background-color: #e5e7eb; border: 1px solid #000; padding: 3px 6px; margin-bottom: 4px; text-transform: uppercase; }
+        .checkbox-row { display: flex; justify-content: space-around; font-weight: bold; font-size: 12px; color: #000; padding: 4px 0; }
+        .signatures { margin-top: 24px; display: flex; justify-content: space-between; page-break-inside: avoid; }
+        .sig-box { width: 45%; border-top: 1px solid #000; text-align: center; padding-top: 4px; font-size: 11.5px; font-weight: bold; color: #000; }
+        @media print {
+          body { padding: 0; background: #fff; }
+          button { display: none !important; }
+        }
+      </style>
+    </head>
+    <body>
+      <div style="text-align: right; margin-bottom: 8px;">
+        <button onclick="window.print()" style="background: #0f5132; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">Imprimir / Salvar PDF</button>
+      </div>
+
+      <div class="print-page">
+        <div>
+          <header>
+            <div class="logo-title">
+              ${logoBase64 ? `<img src="${logoBase64}" alt="Clube Dores">` : ''}
+            </div>
+            <div class="title-container">
+              <h1>CLUBE RECREATIVO DORES</h1>
+            </div>
+          </header>
+
+          <div class="subtitle">SOLICITAÇÃO DE APROVAÇÃO DE COMPRA</div>
+          <div class="meta">Documento interno Nº <strong>${request.numeroDocumento}</strong></div>
+
+          <div style="font-size: 11.5px; margin-bottom: 4px; line-height: 1.2;">
+            A/C Comissão Administrativa do Clube Recreativo Dores.<br>
+            Pelo presente documento interno, venho solicitar a aprovação do orçamento em anexo, para compra do produto abaixo discriminado:
+          </div>
+
+          <div class="section-title">IDENTIFICAÇÃO DOS ITENS SOLICITADOS</div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 82%;">IDENTIFICAÇÃO PRODUTO</th>
+                <th style="width: 18%; text-align: center;">QTD</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.map((item, idx) => {
+                const isEmpty = idx >= request.itens.length;
+                return `
+                  <tr class="${isEmpty ? 'empty-row' : ''}">
+                    <td>${isEmpty ? '&nbsp;' : item.descricao}</td>
+                    <td style="text-align: center;">${isEmpty || item.quantidade === 0 ? '' : item.quantidade}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+
+          <div class="section-title">INFORMAÇÕES ADICIONAIS</div>
+          <table>
+            <tr>
+              <th style="width: 25%;">Local de aplicação:</th>
+              <td>${request.localAplicacao}</td>
+            </tr>
+            <tr>
+              <th>Filial:</th>
+              <td>${request.filial}</td>
+            </tr>
+            <tr>
+              <th>Fornecedor:</th>
+              <td>${request.fornecedor}</td>
+            </tr>
+            <tr>
+              <th>Valor:</th>
+              <td><strong>R$ ${request.valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong></td>
+            </tr>
+            <tr>
+              <th>Data:</th>
+              <td>${dataFormatada}</td>
+            </tr>
+            <tr>
+              <th>Justificativa:</th>
+              <td style="height: 38px; vertical-align: top;">${request.justificativa || '—'}</td>
+            </tr>
+          </table>
+        </div>
+
+        <div>
+          <div class="signatures">
+            <div class="sig-box">
+              Assinatura do responsável pelo pedido<br>
+              <span style="font-weight: normal; font-size: 11px;">${request.responsavelPedido}</span>
+            </div>
+          </div>
+
+          <div class="decision-container" style="margin-top: 14px;">
+            <div class="decision-title">DECISÃO DA COMISSÃO ADMINISTRATIVA</div>
+            <div class="checkbox-row">
+              <div>( ${isAprovado ? 'X' : '&nbsp; &nbsp;'} ) Aprovado conforme orçamento</div>
+              <div>( ${isReprovado ? 'X' : '&nbsp; &nbsp;'} ) Não aprovado</div>
+            </div>
+          </div>
+
+          <div class="signatures" style="margin-top: 28px;">
+            <div class="sig-box">
+              Assinatura de representante da Comissão Administrativa
+            </div>
           </div>
         </div>
       </div>

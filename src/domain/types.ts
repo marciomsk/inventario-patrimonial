@@ -351,3 +351,26 @@ export interface RoomProgress {
   divergentes: number;
   percentual: number;
 }
+
+export interface PurchaseRequestItem {
+  id: string;
+  descricao: string;
+  quantidade: number;
+  valorUnitario?: number;
+}
+
+export interface PurchaseRequest {
+  id: string;
+  numeroDocumento: string; // ex: "00001/2026"
+  itens: PurchaseRequestItem[];
+  localAplicacao: string;
+  filial: string; // ex: 'Filial 1 - Sede Central' ou 'Filial 2 - Sede Campestre'
+  fornecedor: string;
+  valorTotal: number;
+  dataSolicitacao: string; // ISO YYYY-MM-DD
+  justificativa: string;
+  responsavelPedido: string;
+  decisao: 'pendente' | 'aprovado' | 'reprovado';
+  createdAt: IsoDateTime;
+  updatedAt: IsoDateTime;
+}

@@ -1,4 +1,4 @@
-import{t as e}from"./index-CsRtSMnV.js";function t(t){let{room:n,assets:r,states:i,sessionId:a}=t,o=r.filter(e=>!(!(n.id?e.roomId===n.id:e.localOriginal===n.label)||n.codigo&&e.plaqueta.trim()===n.codigo.trim())).sort((e,t)=>e.plaqueta.localeCompare(t.plaqueta,`pt-BR`)),s=o.filter(e=>!e.baixado),c=o.filter(e=>e.baixado).length,l=s.length,u=s.filter(e=>a&&i.get(e.id)?.conferido).length,d=l-u,f=l===0?0:Math.round(u/l*100),p=e(new Date().toISOString()),m=`
+import{n as e}from"./format-CSwli7YR.js";function t(t){let{room:n,assets:r,states:i,sessionId:a}=t,o=r.filter(e=>!(!(n.id?e.roomId===n.id:e.localOriginal===n.label)||n.codigo&&e.plaqueta.trim()===n.codigo.trim())).sort((e,t)=>e.plaqueta.localeCompare(t.plaqueta,`pt-BR`)),s=o.filter(e=>!e.baixado),c=o.filter(e=>e.baixado).length,l=s.length,u=s.filter(e=>a&&i.get(e.id)?.conferido).length,d=l-u,f=l===0?0:Math.round(u/l*100),p=e(new Date().toISOString()),m=`
     <!DOCTYPE html>
     <html lang="pt-BR">
     <head>
@@ -594,4 +594,144 @@ import{t as e}from"./index-CsRtSMnV.js";function t(t){let{room:n,assets:r,states
       </div>
     </body>
     </html>
-  `,d=window.open(``,`_blank`);d&&(d.document.write(u),d.document.close())}export{t as a,n as i,i as n,a as r,r as t};
+  `,d=window.open(``,`_blank`);d&&(d.document.write(u),d.document.close())}async function o(e){let t=``;try{let e=typeof window<`u`?window.location.origin:``,n=await fetch(`${e}/logo-dores.png`);if(n.ok){let e=await n.blob();t=await new Promise(t=>{let n=new FileReader;n.onloadend=()=>t(n.result),n.readAsDataURL(e)})}}catch{}let n=[...e.itens];for(;n.length<6;)n.push({id:`empty-${n.length}`,descricao:``,quantidade:0,valorUnitario:void 0});let r=e.decisao===`aprovado`,i=e.decisao===`reprovado`,[a,o,s]=e.dataSolicitacao.split(`-`),c=s&&o&&a?`${s}/${o}/${a}`:e.dataSolicitacao,l=`
+    <!DOCTYPE html>
+    <html lang="pt-BR">
+    <head>
+      <meta charset="UTF-8">
+      <title>Solicitação de Aprovação de Compra - ${e.numeroDocumento}</title>
+      <style>
+        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        @page { size: A4 portrait; margin: 0; }
+        body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: 0; padding: 0; background-color: #fff; width: 210mm; }
+        .print-page {
+          width: 210mm;
+          height: 296mm;
+          max-height: 296mm;
+          box-sizing: border-box;
+          overflow: hidden;
+          padding: 10mm 14mm;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+        header { border-bottom: none; padding-bottom: 0; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+        .logo-title { display: flex; align-items: center; gap: 12px; }
+        .logo-title img { height: 58px; width: auto; object-fit: contain; }
+        .title-container { text-align: center; flex: 1; }
+        h1 { font-size: 17px; font-weight: bold; color: #000; margin: 0 0 1px 0; text-transform: uppercase; }
+        .subtitle { font-size: 13px; font-weight: bold; color: #000; text-align: center; margin-bottom: 4px; text-transform: uppercase; }
+        .meta { font-size: 12.5px; font-weight: bold; color: #000; text-align: right; margin-bottom: 4px; }
+        .section-title { font-size: 11px; font-weight: bold; color: #000; background-color: #e5e7eb; border: 1px solid #000; padding: 3px 6px; margin: 4px 0 2px 0; text-transform: uppercase; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+        th, td { border: 1px solid #000; padding: 4px 8px; text-align: left; font-size: 11.5px; line-height: 1.15; }
+        th { background-color: #e5e7eb; color: #000; font-weight: bold; text-transform: uppercase; font-size: 11px; }
+        .empty-row td { height: 18px; }
+        .decision-container { margin-top: 6px; page-break-inside: avoid; }
+        .decision-title { font-size: 11px; font-weight: bold; color: #000; background-color: #e5e7eb; border: 1px solid #000; padding: 3px 6px; margin-bottom: 4px; text-transform: uppercase; }
+        .checkbox-row { display: flex; justify-content: space-around; font-weight: bold; font-size: 12px; color: #000; padding: 4px 0; }
+        .signatures { margin-top: 24px; display: flex; justify-content: space-between; page-break-inside: avoid; }
+        .sig-box { width: 45%; border-top: 1px solid #000; text-align: center; padding-top: 4px; font-size: 11.5px; font-weight: bold; color: #000; }
+        @media print {
+          body { padding: 0; background: #fff; }
+          button { display: none !important; }
+        }
+      </style>
+    </head>
+    <body>
+      <div style="text-align: right; margin-bottom: 8px;">
+        <button onclick="window.print()" style="background: #0f5132; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">Imprimir / Salvar PDF</button>
+      </div>
+
+      <div class="print-page">
+        <div>
+          <header>
+            <div class="logo-title">
+              ${t?`<img src="${t}" alt="Clube Dores">`:``}
+            </div>
+            <div class="title-container">
+              <h1>CLUBE RECREATIVO DORES</h1>
+            </div>
+          </header>
+
+          <div class="subtitle">SOLICITAÇÃO DE APROVAÇÃO DE COMPRA</div>
+          <div class="meta">Documento interno Nº <strong>${e.numeroDocumento}</strong></div>
+
+          <div style="font-size: 11.5px; margin-bottom: 4px; line-height: 1.2;">
+            A/C Comissão Administrativa do Clube Recreativo Dores.<br>
+            Pelo presente documento interno, venho solicitar a aprovação do orçamento em anexo, para compra do produto abaixo discriminado:
+          </div>
+
+          <div class="section-title">IDENTIFICAÇÃO DOS ITENS SOLICITADOS</div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 82%;">IDENTIFICAÇÃO PRODUTO</th>
+                <th style="width: 18%; text-align: center;">QTD</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${n.map((t,n)=>{let r=n>=e.itens.length;return`
+                  <tr class="${r?`empty-row`:``}">
+                    <td>${r?`&nbsp;`:t.descricao}</td>
+                    <td style="text-align: center;">${r||t.quantidade===0?``:t.quantidade}</td>
+                  </tr>
+                `}).join(``)}
+            </tbody>
+          </table>
+
+          <div class="section-title">INFORMAÇÕES ADICIONAIS</div>
+          <table>
+            <tr>
+              <th style="width: 25%;">Local de aplicação:</th>
+              <td>${e.localAplicacao}</td>
+            </tr>
+            <tr>
+              <th>Filial:</th>
+              <td>${e.filial}</td>
+            </tr>
+            <tr>
+              <th>Fornecedor:</th>
+              <td>${e.fornecedor}</td>
+            </tr>
+            <tr>
+              <th>Valor:</th>
+              <td><strong>R$ ${e.valorTotal.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</strong></td>
+            </tr>
+            <tr>
+              <th>Data:</th>
+              <td>${c}</td>
+            </tr>
+            <tr>
+              <th>Justificativa:</th>
+              <td style="height: 38px; vertical-align: top;">${e.justificativa||`—`}</td>
+            </tr>
+          </table>
+        </div>
+
+        <div>
+          <div class="signatures">
+            <div class="sig-box">
+              Assinatura do responsável pelo pedido<br>
+              <span style="font-weight: normal; font-size: 11px;">${e.responsavelPedido}</span>
+            </div>
+          </div>
+
+          <div class="decision-container" style="margin-top: 14px;">
+            <div class="decision-title">DECISÃO DA COMISSÃO ADMINISTRATIVA</div>
+            <div class="checkbox-row">
+              <div>( ${r?`X`:`&nbsp; &nbsp;`} ) Aprovado conforme orçamento</div>
+              <div>( ${i?`X`:`&nbsp; &nbsp;`} ) Não aprovado</div>
+            </div>
+          </div>
+
+          <div class="signatures" style="margin-top: 28px;">
+            <div class="sig-box">
+              Assinatura de representante da Comissão Administrativa
+            </div>
+          </div>
+        </div>
+      </div>
+    </body>
+    </html>
+  `,u=window.open(``,`_blank`);u&&(u.document.write(l),u.document.close())}export{n as a,o as i,i as n,t as o,a as r,r as t};
