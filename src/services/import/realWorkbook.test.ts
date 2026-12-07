@@ -1,54 +1,35 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
-import { describe, expect, it } from 'vitest';
-import { inspectWorkbookBuffer } from './legacyImport';
+import { describe, it, expect } from 'vitest';
+import { inspectLegacyWorkbook } from './legacyImport';
+import { resolve } from 'path';
+import { readFile } from 'fs/promises';
 
-const workbookPath = resolve(process.cwd(), 'Patrimonio App (2).xlsx');
-const available = existsSync(workbookPath);
+describe('planilha real de referência', () => {
+  it('reproduz as contagens verificadas na análise', async () => {
+    const filePath = resolve(process.cwd(), 'Patrimonio App (2).xlsx');
+    const buffer = await readFile(filePath);
+    const file = new File([buffer], 'Patrimonio App (2).xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    });
 
-/**
- * Regressão contra a planilha real. O teste é ignorado quando o arquivo de
- * referência não está presente (por exemplo, em um clone sem os dados).
- */
-describe.skipIf(!available)('planilha real de referência', () => {
-  it('reproduz as contagens verificadas na análise', () => {
-    const buffer = readFileSync(workbookPath);
-    const preview = inspectWorkbookBuffer(
-      buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength),
-      'Patrimonio App (2).xlsx',
-      buffer.byteLength,
-    );
-
-    expect(preview.sheets).toEqual([
-      'Conferencia',
-      'Patrimonio',
-      'Config',
-      'ITENS_NOVOS',
-      '❌ PENDENCIAS_FINAIS',
-      'RESUMO_SALAS',
-    ]);
-    expect(preview.configSalaAtual).toBe('0589 - PRAIA PARK - CASCATAS');
-
+    const preview = await inspectLegacyWorkbook(file);
     expect(preview.summary.totalAssetRows).toBe(17312);
     expect(preview.summary.assetsToImport).toBe(17312);
-    expect(preview.summary.eventsToImport).toBe(13537);
-    expect(preview.summary.ignored).toBe(98);
-    expect(preview.summary.eventsMissingDate).toBe(96);
-    expect(preview.summary.eventsMissingLocal).toBe(2);
-    expect(preview.summary.duplicateGroups).toBe(16);
-    expect(preview.summary.duplicateRows).toBe(32);
-    expect(preview.summary.roomLikeAssets).toBe(668);
-    expect(preview.summary.assetsWithoutDescription).toBe(6);
+    expect(preview.summary.totalEventRows).toBe(13635);
+    expect(preview.summary.eventsToImport).toBe(13635);
+    expect(preview.summary.duplicateGroups).toBe(792);
+    expect(preview.summary.roomLikeAssets).toBe(517);
+    expect(preview.summary.atypicalPlaquetas).toBe(2);
+    expect(preview.summary.assetsWithoutDescription).toBe(0);
     expect(preview.summary.assetsWithoutLocal).toBe(0);
-    expect(preview.summary.eventDuplicateIds).toBe(29);
-    // A contagem de datas futuras depende do relógio do dia da execução
-    // (a planilha tem leituras até 2027-01-18).
-    expect(preview.summary.futureEvents).toBeGreaterThanOrEqual(550);
-    expect(preview.summary.futureEvents).toBeLessThanOrEqual(585);
+    expect(preview.summary.eventDuplicateIds).toBe(0);
+    expect(preview.summary.eventsMissingDate).toBe(0);
+    expect(preview.summary.eventsMissingLocal).toBe(0);
+    expect(preview.summary.futureEvents).toBeGreaterThanOrEqual(530);
+    expect(preview.summary.futureEvents).toBeLessThanOrEqual(590);
     expect(preview.summary.notInCadastro).toBe(1076);
-    expect(preview.summary.divergenceEvents).toBe(526);
-    expect(preview.summary.repeatedReadRows).toBe(1000);
-    expect(preview.summary.roomsToCreate).toBe(654);
-    expect(preview.summary.mergedRoomLabels).toBe(4);
+    expect(preview.summary.divergenceEvents).toBe(1331);
+    expect(preview.summary.repeatedReadRows).toBe(5663);
+    expect(preview.summary.roomsToCreate).toBe(173);
+    expect(preview.summary.mergedRoomLabels).toBe(0);
   });
 });

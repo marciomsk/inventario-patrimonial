@@ -20,6 +20,12 @@ import {
   applySeniorMaintenanceImport,
   type SeniorImportPreview,
 } from '../../services/import/seniorMaintenanceImport';
+import {
+  downloadNewAssetsTemplate,
+  parseNewAssetsCsv,
+  applyNewAssetsCsvImport,
+  type NewAssetsCsvPreview,
+} from '../../services/import/newAssetsImport';
 import { roomLabel } from '../../domain/plaqueta';
 import { formatFileSize, formatNumber } from '../../domain/format';
 
@@ -51,6 +57,46 @@ export function ImportPage() {
   const [inspectingSenior, setInspectingSenior] = useState(false);
   const [applyingSenior, setApplyingSenior] = useState(false);
   const [seniorDone, setSeniorDone] = useState<number | null>(null);
+
+  const newAssetsInputRef = useRef<HTMLInputElement>(null);
+  const [newAssetsFileName, setNewAssetsFileName] = useState<string | null>(null);
+  const [newAssetsPreview, setNewAssetsPreview] = useState<NewAssetsCsvPreview | null>(null);
+  const [inspectingNewAssets, setInspectingNewAssets] = useState(false);
+  const [applyingNewAssets, setApplyingNewAssets] = useState(false);
+  const [newAssetsDone, setNewAssetsDone] = useState<{ inserted: number; updated: number } | null>(null);
+
+  async function handleNewAssetsFile(file: File | undefined) {
+    if (!file) return;
+    setNewAssetsFileName(file.name);
+    setInspectingNewAssets(true);
+    setNewAssetsDone(null);
+    try {
+      const buffer = await file.arrayBuffer();
+      const result = await parseNewAssetsCsv(buffer, file.name);
+      setNewAssetsPreview(result);
+      push('Prévia da importação incremental gerada com sucesso.', 'success');
+    } catch (caught) {
+      push(caught instanceof Error ? caught.message : 'Falha ao ler o arquivo CSV de novos bens.', 'error');
+    } finally {
+      setInspectingNewAssets(false);
+      if (newAssetsInputRef.current) newAssetsInputRef.current.value = '';
+    }
+  }
+
+  async function applyNewAssets() {
+    if (!newAssetsPreview) return;
+    setApplyingNewAssets(true);
+    try {
+      const result = await applyNewAssetsCsvImport(newAssetsPreview);
+      setNewAssetsDone(result);
+      setNewAssetsPreview(null);
+      push(`${result.inserted} bens novos inseridos e ${result.updated} atualizados com sucesso.`, 'success');
+    } catch (caught) {
+      push(caught instanceof Error ? caught.message : 'Falha ao aplicar importação incremental.', 'error');
+    } finally {
+      setApplyingNewAssets(false);
+    }
+  }
 
   async function handleSeniorFile(file: File | undefined) {
     if (!file) return;
@@ -301,6 +347,79 @@ export function ImportPage() {
             </>
           ) : null}
         </Card>
+
+        <div style={{ marginTop: '20px' }}>
+          <Card className="import-grid__main">
+            <CardHeader title="Anexar Novos Bens (Planilha Modelo CSV - Sem Apagar Base)" icon="upload" />
+            <div style={{ marginBottom: '16px' }}>
+              <Button
+                variant="secondary"
+                icon="download"
+                onClick={() => {
+                  downloadNewAssetsTemplate();
+                  push('Baixando planilha modelo de aquisições (.csv)...', 'info');
+                }}
+              >
+                Baixar Planilha Modelo (.csv)
+              </Button>
+            </div>
+            <input
+              ref={newAssetsInputRef}
+              type="file"
+              accept=".csv"
+              className="sr-only"
+              onChange={(e) => void handleNewAssetsFile(e.target.files?.[0])}
+            />
+            <button
+              type="button"
+              className="dropzone"
+              onClick={() => newAssetsInputRef.current?.click()}
+              disabled={inspectingNewAssets || applyingNewAssets}
+            >
+              <span className="dropzone__icon">
+                <Icon name="file" size={28} />
+              </span>
+              <span className="dropzone__title">
+                {newAssetsFileName ?? 'Clique para selecionar o CSV de novos bens'}
+              </span>
+              <span className="dropzone__subtitle">
+                UTF-8 com BOM ou UTF-8, separador ; ou ,
+              </span>
+            </button>
+
+            {newAssetsDone !== null ? (
+              <div className="alert alert--success" style={{ marginTop: '16px' }}>
+                <Icon name="check" size={18} />
+                <div>
+                  <strong>Importação incremental concluída</strong>
+                  <span>
+                    {formatNumber(newAssetsDone.inserted)} bens novos inseridos e {formatNumber(newAssetsDone.updated)} bens atualizados.
+                  </span>
+                </div>
+              </div>
+            ) : null}
+
+            {newAssetsPreview ? (
+              <div style={{ marginTop: '16px' }} className="form-stack">
+                <div className="box" style={{ background: '#f7faf8', padding: '12px', borderRadius: '8px' }}>
+                  <p><strong>Arquivo:</strong> {newAssetsPreview.fileName} ({formatFileSize(newAssetsPreview.fileSize)})</p>
+                  <p><strong>Linhas válidas:</strong> {formatNumber(newAssetsPreview.validRows)} (Ignoradas: {formatNumber(newAssetsPreview.ignoredRows)})</p>
+                  <p><strong>Bens novos inseridos:</strong> {formatNumber(newAssetsPreview.newAssetsCount)}</p>
+                  <p><strong>Bens atualizados:</strong> {formatNumber(newAssetsPreview.updatedAssetsCount)}</p>
+                  <p><strong>Bens sem alterações:</strong> {formatNumber(newAssetsPreview.unchangedCount)}</p>
+                </div>
+                <Button
+                  variant="primary"
+                  icon="upload"
+                  disabled={applyingNewAssets || (newAssetsPreview.newAssetsCount === 0 && newAssetsPreview.updatedAssetsCount === 0)}
+                  onClick={applyNewAssets}
+                >
+                  {applyingNewAssets ? 'Aplicando...' : 'Aplicar importação incremental'}
+                </Button>
+              </div>
+            ) : null}
+          </Card>
+        </div>
 
         <div style={{ marginTop: '20px' }}>
           <Card className="import-grid__main">
