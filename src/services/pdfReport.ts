@@ -951,28 +951,28 @@ export async function generatePurchaseRequestPdfReport(request: PurchaseRequest)
           max-height: 296mm;
           box-sizing: border-box;
           overflow: hidden;
-          padding: 10mm 14mm;
+          padding: 8mm 13mm;
           display: flex;
           flex-direction: column;
           justify-content: space-between;
         }
-        header { border-bottom: none; padding-bottom: 0; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
-        .logo-title { display: flex; align-items: center; gap: 12px; }
-        .logo-title img { height: 58px; width: auto; object-fit: contain; }
+        header { border-bottom: none; padding-bottom: 0; margin-bottom: 3px; display: flex; justify-content: space-between; align-items: center; }
+        .logo-title { display: flex; align-items: center; gap: 14px; }
+        .logo-title img { height: 62px; width: auto; object-fit: contain; }
         .title-container { text-align: center; flex: 1; }
-        h1 { font-size: 17px; font-weight: bold; color: #000; margin: 0 0 1px 0; text-transform: uppercase; }
-        .subtitle { font-size: 13px; font-weight: bold; color: #000; text-align: center; margin-bottom: 4px; text-transform: uppercase; }
-        .meta { font-size: 12.5px; font-weight: bold; color: #000; text-align: right; margin-bottom: 4px; }
-        .section-title { font-size: 11px; font-weight: bold; color: #000; background-color: #e5e7eb; border: 1px solid #000; padding: 3px 6px; margin: 4px 0 2px 0; text-transform: uppercase; }
-        table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
-        th, td { border: 1px solid #000; padding: 4px 8px; text-align: left; font-size: 11.5px; line-height: 1.15; }
-        th { background-color: #e5e7eb; color: #000; font-weight: bold; text-transform: uppercase; font-size: 11px; }
+        h1 { font-size: 18px; font-weight: bold; color: #000; margin: 0 0 2px 0; text-transform: uppercase; }
+        .subtitle { font-size: 14px; font-weight: bold; color: #000; text-align: center; margin-bottom: 5px; text-transform: uppercase; text-decoration: underline; }
+        .meta { font-size: 13px; font-weight: bold; color: #000; text-align: right; margin-bottom: 3px; }
+        .section-title { font-size: 11px; font-weight: bold; color: #000; background-color: #e5e7eb; border: 1.5px solid #000; padding: 2.5px 7px; margin: 4px 0 2px 0; text-transform: uppercase; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 3px; }
+        th, td { border: 1.5px solid #000; padding: 4.5px 9px; text-align: left; font-size: 13px; line-height: 1.2; }
+        th { background-color: #e5e7eb; color: #000; font-weight: bold; text-transform: uppercase; }
         .empty-row td { height: 18px; }
-        .decision-container { margin-top: 6px; page-break-inside: avoid; }
-        .decision-title { font-size: 11px; font-weight: bold; color: #000; background-color: #e5e7eb; border: 1px solid #000; padding: 3px 6px; margin-bottom: 4px; text-transform: uppercase; }
-        .checkbox-row { display: flex; justify-content: space-around; font-weight: bold; font-size: 12px; color: #000; padding: 4px 0; }
+        .decision-container { margin-top: 5px; page-break-inside: avoid; }
+        .decision-title { font-size: 13px; font-weight: bold; color: #000; margin-bottom: 3px; text-transform: uppercase; }
+        .checkbox-row { display: flex; justify-content: space-between; font-weight: bold; font-size: 13px; color: #000; }
         .signatures { margin-top: 24px; display: flex; justify-content: space-between; page-break-inside: avoid; }
-        .sig-box { width: 45%; border-top: 1px solid #000; text-align: center; padding-top: 4px; font-size: 11.5px; font-weight: bold; color: #000; }
+        .sig-box { width: 46%; border-top: 1.5px solid #000; text-align: center; padding-top: 4px; font-size: 12.5px; font-weight: bold; color: #000; }
         @media print {
           body { padding: 0; background: #fff; }
           button { display: none !important; }
@@ -996,9 +996,9 @@ export async function generatePurchaseRequestPdfReport(request: PurchaseRequest)
           </header>
 
           <div class="subtitle">SOLICITAÇÃO DE APROVAÇÃO DE COMPRA</div>
-          <div class="meta">Documento interno Nº <strong>${request.numeroDocumento}</strong></div>
+          <div class="meta">Documento interno Nº: <strong>${request.numeroDocumento}</strong></div>
 
-          <div style="font-size: 11.5px; margin-bottom: 4px; line-height: 1.2;">
+          <div style="font-size: 12.5px; margin-bottom: 5px; line-height: 1.2;">
             A/C Comissão Administrativa do Clube Recreativo Dores.<br>
             Pelo presente documento interno, venho solicitar a aprovação do orçamento em anexo, para compra do produto abaixo discriminado:
           </div>
@@ -1027,27 +1027,27 @@ export async function generatePurchaseRequestPdfReport(request: PurchaseRequest)
           <div class="section-title">INFORMAÇÕES ADICIONAIS</div>
           <table>
             <tr>
-              <th style="width: 25%;">Local de aplicação:</th>
+              <th style="width: 38%;">Local de aplicação</th>
               <td>${request.localAplicacao}</td>
             </tr>
             <tr>
-              <th>Filial:</th>
+              <th>Filial</th>
               <td>${request.filial}</td>
             </tr>
             <tr>
-              <th>Fornecedor:</th>
+              <th>Fornecedor</th>
               <td>${request.fornecedor}</td>
             </tr>
             <tr>
-              <th>Valor:</th>
-              <td><strong>R$ ${request.valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong></td>
+              <th>Valor</th>
+              <td><strong style="font-size: 13px; white-space: nowrap;">R$ ${request.valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong></td>
             </tr>
             <tr>
-              <th>Data:</th>
+              <th>Data</th>
               <td>${dataFormatada}</td>
             </tr>
             <tr>
-              <th>Justificativa:</th>
+              <th>Justificativa</th>
               <td style="height: 38px; vertical-align: top;">${request.justificativa || '—'}</td>
             </tr>
           </table>
@@ -1057,21 +1057,19 @@ export async function generatePurchaseRequestPdfReport(request: PurchaseRequest)
           <div class="signatures">
             <div class="sig-box">
               Assinatura do responsável pelo pedido<br>
-              <span style="font-weight: normal; font-size: 11px;">${request.responsavelPedido}</span>
+              <span style="font-weight: normal; font-size: 12px;">${request.responsavelPedido}</span>
+            </div>
+            <div class="sig-box">
+              Comissão Administrativa / Diretoria
             </div>
           </div>
 
-          <div class="decision-container" style="margin-top: 14px;">
-            <div class="decision-title">DECISÃO DA COMISSÃO ADMINISTRATIVA</div>
+          <div class="decision-container" style="margin-top: 15px;">
+            <div class="decision-title">Decisão da comissão Administrativa</div>
             <div class="checkbox-row">
               <div>( ${isAprovado ? 'X' : '&nbsp; &nbsp;'} ) Aprovado conforme orçamento</div>
               <div>( ${isReprovado ? 'X' : '&nbsp; &nbsp;'} ) Não aprovado</div>
-            </div>
-          </div>
-
-          <div class="signatures" style="margin-top: 28px;">
-            <div class="sig-box">
-              Assinatura de representante da Comissão Administrativa
+              <div>( &nbsp; &nbsp; ) Reprovado</div>
             </div>
           </div>
         </div>
