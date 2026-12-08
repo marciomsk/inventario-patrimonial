@@ -32,8 +32,14 @@ import {
   applyNewAssetsCsvImport,
   type NewAssetsCsvPreview,
 } from '../../services/import/newAssetsImport';
+import {
+  parseJsonBackupString,
+  restoreJsonBackup,
+  type JsonBackupPreview,
+  type RestoreMode,
+} from '../../services/import/jsonBackupImport';
 import { roomLabel } from '../../domain/plaqueta';
-import { formatFileSize, formatNumber } from '../../domain/format';
+import { formatDateTime, formatFileSize, formatNumber } from '../../domain/format';
 
 const ISSUE_LABELS: Record<string, string> = {
   asset_sem_plaqueta: 'Bem sem plaqueta (ignorado)',
@@ -77,6 +83,70 @@ export function ImportPage() {
   const [inspectingNewAssets, setInspectingNewAssets] = useState(false);
   const [applyingNewAssets, setApplyingNewAssets] = useState(false);
   const [newAssetsDone, setNewAssetsDone] = useState<{ inserted: number; updated: number } | null>(null);
+
+  // Restore JSON Backup states
+  const jsonBackupInputRef = useRef<HTMLInputElement>(null);
+  const [jsonBackupFileName, setJsonBackupFileName] = useState<string | null>(null);
+  const [jsonBackupPreview, setJsonBackupPreview] = useState<JsonBackupPreview | null>(null);
+  const [inspectingJsonBackup, setInspectingJsonBackup] = useState(false);
+  const [restoreMode, setRestoreMode] = useState<RestoreMode>('replace');
+  const [confirmReplaceOpen, setConfirmReplaceOpen] = useState(false);
+  const [replaceConfirmText, setReplaceConfirmText] = useState('');
+  const [restoringJson, setRestoringJson] = useState(false);
+  const [restoreProgress, setRestoreProgress] = useState<{ step: string; current: number; total: number; percentage: number } | null>(null);
+  const [jsonRestoreResult, setJsonRestoreResult] = useState<string | null>(null);
+
+  async function handleJsonBackupFile(file: File | undefined) {
+    if (!file) return;
+    setJsonBackupFileName(file.name);
+    setInspectingJsonBackup(true);
+    setJsonRestoreResult(null);
+    setJsonBackupPreview(null);
+    try {
+      const text = await file.text();
+      const result = parseJsonBackupString(text);
+      setJsonBackupPreview(result);
+      if (!result.valid) {
+        push(result.errorMessage ?? 'Arquivo JSON inválido.', 'error');
+      } else {
+        push('Prévia do backup JSON gerada com sucesso.', 'success');
+      }
+    } catch (caught) {
+      push(caught instanceof Error ? caught.message : 'Falha ao ler o arquivo JSON.', 'error');
+    } finally {
+      setInspectingJsonBackup(false);
+      if (jsonBackupInputRef.current) jsonBackupInputRef.current.value = '';
+    }
+  }
+
+  async function executeRestore(mode: RestoreMode) {
+    if (!jsonBackupPreview || !jsonBackupPreview.rawBackup) return;
+    setRestoringJson(true);
+    setRestoreProgress({ step: 'Iniciando restauração...', current: 0, total: 100, percentage: 0 });
+    try {
+      const res = await restoreJsonBackup(
+        jsonBackupPreview.rawBackup,
+        mode,
+        (prog) => setRestoreProgress(prog)
+      );
+      if (res.success) {
+        setJsonRestoreResult(res.message);
+        setJsonBackupPreview(null);
+        setJsonBackupFileName(null);
+        push(res.message, 'success');
+      } else {
+        push(res.message, 'error');
+        setError(res.message);
+      }
+    } catch (caught) {
+      const msg = caught instanceof Error ? caught.message : 'Erro ao restaurar backup.';
+      push(msg, 'error');
+      setError(msg);
+    } finally {
+      setRestoringJson(false);
+      setRestoreProgress(null);
+    }
+  }
 
   async function handleNewAssetsFile(file: File | undefined) {
     if (!file) return;
@@ -394,6 +464,151 @@ export function ImportPage() {
           ) : null}
         </Card>
 
+        {/* RESTAURAR BACKUP COMPLETO (.json) */}
+        <div style={{ marginTop: '20px' }}>
+          <Card className="import-grid__main">
+            <CardHeader title="Restaurar Backup Completo (.json)" icon="save" />
+            <p className="muted" style={{ marginBottom: '16px' }}>
+              Restaure um backup completo exportado anteriormente pelo sistema (.json). Perfeito para clonar a base atual para coletores de dados ou transferir dados entre dispositivos.
+            </p>
+
+            <input
+              ref={jsonBackupInputRef}
+              type="file"
+              accept=".json"
+              className="sr-only"
+              onChange={(e) => void handleJsonBackupFile(e.target.files?.[0])}
+            />
+            <button
+              type="button"
+              className="dropzone"
+              onClick={() => jsonBackupInputRef.current?.click()}
+              disabled={inspectingJsonBackup || restoringJson}
+            >
+              <span className="dropzone__icon">
+                <Icon name="file" size={28} />
+              </span>
+              <span className="dropzone__title">
+                {jsonBackupFileName ?? 'Clique para selecionar o arquivo .json de backup'}
+              </span>
+              <span className="dropzone__subtitle">
+                Contém bens, leituras, salas, manutenções, CMBs e configurações
+              </span>
+            </button>
+
+            {inspectingJsonBackup ? (
+              <div className="inline-status" style={{ marginTop: '12px' }}>
+                <span className="spinner" /> Analisando o arquivo de backup...
+              </div>
+            ) : null}
+
+            {jsonRestoreResult ? (
+              <div className="alert alert--success" style={{ marginTop: '16px' }}>
+                <Icon name="check" size={18} />
+                <div>
+                  <strong>Restauração concluída</strong>
+                  <span>{jsonRestoreResult}</span>
+                </div>
+              </div>
+            ) : null}
+
+            {jsonBackupPreview && jsonBackupPreview.valid ? (
+              <div style={{ marginTop: '20px' }} className="form-stack">
+                <div className="box" style={{ background: '#f7faf8', padding: '16px', borderRadius: '8px', border: '1px solid #d1e7dd' }}>
+                  <h4 style={{ margin: '0 0 10px 0', color: '#0f5132' }}>Resumo do Backup Encontrado</h4>
+                  {jsonBackupPreview.exportedAt ? (
+                    <p style={{ margin: '4px 0', fontSize: '13px' }}>
+                      <strong>Data do Backup:</strong> {formatDateTime(jsonBackupPreview.exportedAt)}
+                    </p>
+                  ) : null}
+                  {jsonBackupPreview.appVersion ? (
+                    <p style={{ margin: '4px 0', fontSize: '13px' }}>
+                      <strong>Versão do App:</strong> {jsonBackupPreview.appVersion}
+                    </p>
+                  ) : null}
+
+                  <div className="preview-summary" style={{ marginTop: '12px', gridTemplateColumns: 'repeat(auto-fit, minmax(110px, 1fr))' }}>
+                    <div>
+                      <span>Bens</span>
+                      <strong>{formatNumber(jsonBackupPreview.counts.assets)}</strong>
+                    </div>
+                    <div>
+                      <span>Leituras</span>
+                      <strong>{formatNumber(jsonBackupPreview.counts.events)}</strong>
+                    </div>
+                    <div>
+                      <span>Salas</span>
+                      <strong>{formatNumber(jsonBackupPreview.counts.rooms)}</strong>
+                    </div>
+                    <div>
+                      <span>Manutenções</span>
+                      <strong>{formatNumber(jsonBackupPreview.counts.maintenances)}</strong>
+                    </div>
+                    <div>
+                      <span>CMBs</span>
+                      <strong>{formatNumber(jsonBackupPreview.counts.movementNotices)}</strong>
+                    </div>
+                    <div>
+                      <span>Compras</span>
+                      <strong>{formatNumber(jsonBackupPreview.counts.purchaseRequests)}</strong>
+                    </div>
+                    <div>
+                      <span>Transferências</span>
+                      <strong>{formatNumber(jsonBackupPreview.counts.transferRequests)}</strong>
+                    </div>
+                    <div>
+                      <span>Sessões</span>
+                      <strong>{formatNumber(jsonBackupPreview.counts.sessions)}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="form-stack" style={{ marginTop: '12px' }}>
+                  <label className="field">
+                    <span>Modo de restauração</span>
+                    <select
+                      value={restoreMode}
+                      onChange={(e) => setRestoreMode(e.target.value as RestoreMode)}
+                    >
+                      <option value="replace">Substituir toda a base local (Limpa dados atuais e grava o backup)</option>
+                      <option value="merge">Mesclar com a base atual (Atualiza/Adiciona registros sem apagar os locais)</option>
+                    </select>
+                  </label>
+
+                  {restoreMode === 'replace' ? (
+                    <div className="alert alert--warning" style={{ margin: '0' }}>
+                      <Icon name="alert" size={16} />
+                      <span>Atenção: O modo "Substituir" apagará todos os dados atuais gravados neste dispositivo antes de inserir os dados do backup.</span>
+                    </div>
+                  ) : (
+                    <div className="alert alert--info" style={{ margin: '0' }}>
+                      <Icon name="info" size={16} />
+                      <span>O modo "Mesclar" preserva os dados existentes no dispositivo e insere ou atualiza os registros contidos no arquivo JSON.</span>
+                    </div>
+                  )}
+
+                  <Button
+                    variant={restoreMode === 'replace' ? 'danger' : 'primary'}
+                    size="lg"
+                    icon="upload"
+                    disabled={restoringJson}
+                    onClick={() => {
+                      if (restoreMode === 'replace') {
+                        setConfirmReplaceOpen(true);
+                        setReplaceConfirmText('');
+                      } else {
+                        void executeRestore('merge');
+                      }
+                    }}
+                  >
+                    {restoringJson ? 'Restaurando...' : restoreMode === 'replace' ? 'Substituir base atual com backup' : 'Mesclar backup com base atual'}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+          </Card>
+        </div>
+
         <div style={{ marginTop: '20px' }}>
           <Card className="import-grid__main">
             <CardHeader title="Anexar Novos Bens (Planilha Modelo CSV - Sem Apagar Base)" icon="upload" />
@@ -696,6 +911,7 @@ export function ImportPage() {
         />
       </Card>
 
+      {/* MODAL CONFIRMAÇÃO LIMPAR BASE */}
       <Modal
         open={clearOpen}
         onClose={() => {
@@ -748,6 +964,76 @@ export function ImportPage() {
             <span>Digite APAGAR para confirmar</span>
             <input value={clearConfirm} onChange={(event) => setClearConfirm(event.target.value)} />
           </label>
+        </div>
+      </Modal>
+
+      {/* MODAL CONFIRMAÇÃO SUBSTITUIR BACKUP JSON */}
+      <Modal
+        open={confirmReplaceOpen}
+        onClose={() => {
+          setConfirmReplaceOpen(false);
+          setReplaceConfirmText('');
+        }}
+        title="Confirmar Substituição da Base"
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setConfirmReplaceOpen(false);
+                setReplaceConfirmText('');
+              }}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="danger"
+              icon="upload"
+              disabled={replaceConfirmText.trim().toLocaleUpperCase('pt-BR') !== 'SUBSTITUIR'}
+              onClick={async () => {
+                setConfirmReplaceOpen(false);
+                setReplaceConfirmText('');
+                await executeRestore('replace');
+              }}
+            >
+              Substituir base atual
+            </Button>
+          </>
+        }
+      >
+        <div className="form-stack">
+          <div className="alert alert--danger">
+            <Icon name="alert" size={18} />
+            <span>Atenção: Todos os dados atuais deste dispositivo serão apagados e substituídos pelos dados do arquivo de backup JSON.</span>
+          </div>
+          <p>
+            Para prosseguir com a substituição e clonagem da base, digite <strong>SUBSTITUIR</strong> abaixo:
+          </p>
+          <label className="field">
+            <span>Digite SUBSTITUIR para confirmar</span>
+            <input
+              value={replaceConfirmText}
+              onChange={(e) => setReplaceConfirmText(e.target.value)}
+              placeholder="SUBSTITUIR"
+            />
+          </label>
+        </div>
+      </Modal>
+
+      {/* MODAL PROGRESSO RESTAURAÇÃO */}
+      <Modal
+        open={restoringJson}
+        onClose={() => {}}
+        title="Restaurando Backup Completo..."
+      >
+        <div className="form-stack" style={{ textAlign: 'center', padding: '20px 0' }}>
+          <span className="spinner" style={{ width: '36px', height: '36px', margin: '0 auto 16px auto' }} />
+          <p style={{ fontWeight: 'bold', fontSize: '15px' }}>
+            {restoreProgress?.step ?? 'Processando registros...'}
+          </p>
+          <p className="muted" style={{ fontSize: '13px' }}>
+            Gravando dados em lotes para otimizar memória no dispositivo.
+          </p>
         </div>
       </Modal>
     </div>
