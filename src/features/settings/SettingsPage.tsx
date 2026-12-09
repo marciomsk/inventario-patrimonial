@@ -279,57 +279,115 @@ export function SettingsPage() {
 
 function SalaSettingsCard({ initial, rooms }: { initial: string; rooms: Room[] }) {
   const { push } = useToast();
-  const [sala, setSala] = useState(initial);
+  const [query, setQuery] = useState(initial);
+  const [selectedRoomId, setSelectedRoomId] = useState<string>('');
   const [saving, setSaving] = useState(false);
 
-  const options = useMemo(
-    () =>
-      [...rooms].sort((a, b) => {
-        const codeA = a.codigo ?? '9999';
-        const codeB = b.codigo ?? '9999';
-        return codeA.localeCompare(codeB, 'pt-BR') || a.nome.localeCompare(b.nome, 'pt-BR');
-      }),
-    [rooms],
-  );
-  const selectedId = options.find((room) => room.label === sala)?.id ?? '';
+  const normalizedQuery = useMemo(() => {
+    return query
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+  }, [query]);
+
+  const filteredRooms = useMemo(() => {
+    if (!normalizedQuery.trim()) return rooms;
+    return rooms.filter((room) => {
+      const codigoNorm = (room.codigo ?? '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      const labelNorm = (room.label ?? '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      const nomeNorm = (room.nome ?? '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+      return (
+        codigoNorm.includes(normalizedQuery) ||
+        labelNorm.includes(normalizedQuery) ||
+        nomeNorm.includes(normalizedQuery)
+      );
+    });
+  }, [rooms, normalizedQuery]);
+
+  // Check if current query exactly matches any existing room label
+  const exactMatch = rooms.find((r) => r.label.toLowerCase() === query.trim().toLowerCase());
 
   return (
     <Card>
       <CardHeader title="Sala atual" subtitle="Usada em cada leitura" icon="mapPin" />
       <div className="form-stack">
         <label className="field">
-          <span>Sala selecionada</span>
-          <select
-            value={selectedId}
-            onChange={(event) => {
-              const room = options.find((item) => item.id === event.target.value);
-              setSala(room?.label ?? '');
-            }}
-          >
-            <option value="">Selecione uma sala do cadastro</option>
-            {options.map((room) => (
-              <option key={room.id} value={room.id}>
-                {room.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="field">
-          <span>Ou informe o texto da sala</span>
+          <span>Buscar sala por código ou nome</span>
           <input
-            value={sala}
-            onChange={(event) => setSala(event.target.value)}
-            placeholder="Ex.: 0589 - PRAIA PARK - CASCATAS"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setSelectedRoomId('');
+            }}
+            placeholder="Digite para filtrar (ex.: piscinas ou 0415)..."
           />
         </label>
+
+        {query.trim() && !exactMatch && filteredRooms.length > 0 && (
+          <div className="room-autocomplete-list" style={{ maxHeight: '180px', overflowY: 'auto', border: '1px solid var(--border-color, #e2e8f0)', borderRadius: '6px', background: 'var(--card-bg, #fff)' }}>
+            {filteredRooms.map((room) => (
+              <div
+                key={room.id}
+                onClick={() => {
+                  setQuery(room.label);
+                  setSelectedRoomId(room.id);
+                }}
+                style={{
+                  padding: '8px 12px',
+                  cursor: 'pointer',
+                  borderBottom: '1px solid var(--border-color, #f1f5f9)',
+                  fontSize: '0.9rem',
+                  background: selectedRoomId === room.id ? 'var(--accent-bg, #eff6ff)' : 'transparent',
+                }}
+              >
+                <strong>{room.codigo ? `${room.codigo} - ` : ''}{room.nome}</strong>
+                {room.codigo && <span style={{ display: 'block', fontSize: '0.8rem', color: 'var(--text-muted, #64748b)' }}>{room.label}</span>}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {query.trim() && !exactMatch && (
+          <Button
+            variant="secondary"
+            icon="plus"
+            onClick={async () => {
+              setSaving(true);
+              try {
+                const text = query.trim();
+                const room = await ensureRoom(text);
+                await setSetting('salaAtual', room.label);
+                setQuery(room.label);
+                setSelectedRoomId(room.id);
+                push(`Nova sala "${room.label}" criada e definida como atual.`, 'success');
+              } catch (error) {
+                push(error instanceof Error ? error.message : 'Falha ao criar nova sala.', 'error');
+              } finally {
+                setSaving(false);
+              }
+            }}
+          >
+            + Criar nova sala com este nome
+          </Button>
+        )}
+
         <Button
           variant="primary"
           icon="save"
-          disabled={saving}
+          disabled={saving || !query.trim()}
           onClick={async () => {
             setSaving(true);
             try {
-              const text = sala.trim();
+              const text = query.trim();
               if (!text) {
                 await setSetting('salaAtual', '');
                 push('Sala atual removida.', 'success');
@@ -337,7 +395,8 @@ function SalaSettingsCard({ initial, rooms }: { initial: string; rooms: Room[] }
               }
               const room = await ensureRoom(text);
               await setSetting('salaAtual', room.label);
-              setSala(room.label);
+              setQuery(room.label);
+              setSelectedRoomId(room.id);
               push('Sala atual salva.', 'success');
             } catch (error) {
               push(error instanceof Error ? error.message : 'Falha ao salvar a sala.', 'error');
@@ -350,7 +409,7 @@ function SalaSettingsCard({ initial, rooms }: { initial: string; rooms: Room[] }
         </Button>
         <p className="card__note">
           A sala atual aparece no topo de todas as telas. Sem ela, a leitura é bloqueada para não
-          registrar divergências falsas. Um texto novo cria a sala no cadastro local.
+          registrar divergências falsas. Utilize a busca acima para selecionar uma sala existente ou crie uma nova explicitamente.
         </p>
       </div>
     </Card>
