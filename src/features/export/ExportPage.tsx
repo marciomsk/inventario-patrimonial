@@ -16,10 +16,10 @@ import {
   exportEventsCsv,
   exportManualAssetsCsv,
   exportPendingsCsv,
-  exportSessionEventsCsv,
   exportSobrasCsv,
   exportTransfersCsv,
 } from '../../services/export';
+import { exportSessionReadingsFilteredCsv } from '../../services/exportSessionReadings';
 import {
   exportAuditXlsx,
   exportPendingsXlsx,
@@ -44,6 +44,11 @@ export function ExportPage() {
   const [roomEntregueInput, setRoomEntregueInput] = useState(false);
   const [selectedResponsible, setSelectedResponsible] = useState('');
   const [selectedFilial, setSelectedFilial] = useState('Filial 1');
+
+  // Filter states for Export Leituras da Sessão Ativa
+  const [sessionStartDate, setSessionStartDate] = useState('');
+  const [sessionEndDate, setSessionEndDate] = useState('');
+  const [sessionScannerOnly, setSessionScannerOnly] = useState(true);
 
   const sessionId = session?.id ?? null;
 
@@ -171,18 +176,76 @@ export function ExportPage() {
         <Card className="export-card">
           <CardHeader
             title="Leituras da sessão"
-            subtitle="CSV do histórico da sessão ativa"
+            subtitle="CSV do histórico da sessão ativa com filtros opcionais"
             icon="history"
           />
+          <div className="form-stack" style={{ marginBottom: '12px' }}>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <label className="field" style={{ flex: 1 }}>
+                <span>Data Inicial</span>
+                <input
+                  type="date"
+                  value={sessionStartDate}
+                  onChange={(e) => setSessionStartDate(e.target.value)}
+                />
+              </label>
+              <label className="field" style={{ flex: 1 }}>
+                <span>Data Final</span>
+                <input
+                  type="date"
+                  value={sessionEndDate}
+                  onChange={(e) => setSessionEndDate(e.target.value)}
+                />
+              </label>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  const today = new Date().toISOString().slice(0, 10);
+                  setSessionStartDate(today);
+                  setSessionEndDate(today);
+                }}
+              >
+                Somente hoje
+              </Button>
+              {sessionStartDate || sessionEndDate ? (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setSessionStartDate('');
+                    setSessionEndDate('');
+                  }}
+                >
+                  Limpar datas
+                </Button>
+              ) : null}
+            </div>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px' }}>
+              <input
+                type="checkbox"
+                checked={sessionScannerOnly}
+                onChange={(e) => setSessionScannerOnly(e.target.checked)}
+              />
+              Apenas bipagens do coletor (<code style={{ fontSize: '11px' }}>origem === 'scanner'</code>)
+            </label>
+          </div>
           <Button
             icon="download"
             disabled={!sessionId}
             onClick={() => {
               if (!sessionId) return;
-              notify(exportSessionEventsCsv(events, assetsById, sessionId));
+              const res = exportSessionReadingsFilteredCsv(events, assetsById, sessionId, {
+                startDate: sessionStartDate || undefined,
+                endDate: sessionEndDate || undefined,
+                scannerOnly: sessionScannerOnly,
+              });
+              notify(res.filename);
             }}
           >
-            Exportar leituras
+            Exportar leituras filtradas
           </Button>
         </Card>
 

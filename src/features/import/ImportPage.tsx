@@ -38,6 +38,13 @@ import {
   type JsonBackupPreview,
   type RestoreMode,
 } from '../../services/import/jsonBackupImport';
+import {
+  parseCollectorReadingsCsv,
+  applyCollectorReadingsImport,
+  type CollectorReadingsImportPreview,
+  type CollectorImportResult,
+} from '../../services/import/collectorReadingsImport';
+import { useApp } from '../../app/AppContext';
 import { roomLabel } from '../../domain/plaqueta';
 import { formatDateTime, formatFileSize, formatNumber } from '../../domain/format';
 
@@ -51,6 +58,7 @@ const ISSUE_LABELS: Record<string, string> = {
 };
 
 export function ImportPage() {
+  const { session } = useApp();
   const { push } = useToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
@@ -83,6 +91,14 @@ export function ImportPage() {
   const [inspectingNewAssets, setInspectingNewAssets] = useState(false);
   const [applyingNewAssets, setApplyingNewAssets] = useState(false);
   const [newAssetsDone, setNewAssetsDone] = useState<{ inserted: number; updated: number } | null>(null);
+
+  // Collector Readings Import states
+  const collectorInputRef = useRef<HTMLInputElement>(null);
+  const [collectorFileName, setCollectorFileName] = useState<string | null>(null);
+  const [collectorPreview, setCollectorPreview] = useState<CollectorReadingsImportPreview | null>(null);
+  const [inspectingCollector, setInspectingCollector] = useState(false);
+  const [applyingCollector, setApplyingCollector] = useState(false);
+  const [collectorDone, setCollectorDone] = useState<CollectorImportResult | null>(null);
 
   // Restore JSON Backup states
   const jsonBackupInputRef = useRef<HTMLInputElement>(null);
@@ -178,6 +194,44 @@ export function ImportPage() {
       push(caught instanceof Error ? caught.message : 'Falha ao aplicar importação incremental.', 'error');
     } finally {
       setApplyingNewAssets(false);
+    }
+  }
+
+  async function handleCollectorFile(file: File | undefined) {
+    if (!file) return;
+    setCollectorFileName(file.name);
+    setInspectingCollector(true);
+    setCollectorDone(null);
+    try {
+      const buffer = await file.arrayBuffer();
+      const result = await parseCollectorReadingsCsv(buffer, file.name);
+      setCollectorPreview(result);
+      push('Prévia de leituras do coletor gerada com sucesso.', 'success');
+    } catch (caught) {
+      push(caught instanceof Error ? caught.message : 'Falha ao ler o arquivo CSV de leituras do coletor.', 'error');
+    } finally {
+      setInspectingCollector(false);
+      if (collectorInputRef.current) collectorInputRef.current.value = '';
+    }
+  }
+
+  async function applyCollectorImport() {
+    if (!collectorPreview) return;
+    const sessionId = session?.id;
+    if (!sessionId) {
+      push('Nenhuma sessão ativa encontrada para importar as leituras.', 'error');
+      return;
+    }
+    setApplyingCollector(true);
+    try {
+      const result = await applyCollectorReadingsImport(collectorPreview, sessionId, 'collector-pc');
+      setCollectorDone(result);
+      setCollectorPreview(null);
+      push(`Importação concluída: ${result.importedReadings} novas leituras, ${result.duplicateIgnored} duplicadas ignoradas, ${result.assetsUpdated + result.newAssetsCreated} bens atualizados.`, 'success');
+    } catch (caught) {
+      push(caught instanceof Error ? caught.message : 'Falha ao aplicar importação de leituras do coletor.', 'error');
+    } finally {
+      setApplyingCollector(false);
     }
   }
 
@@ -604,6 +658,100 @@ export function ImportPage() {
                     {restoringJson ? 'Restaurando...' : restoreMode === 'replace' ? 'Substituir base atual com backup' : 'Mesclar backup com base atual'}
                   </Button>
                 </div>
+              </div>
+            ) : null}
+          </Card>
+        </div>
+
+        <div style={{ marginTop: '20px' }}>
+          <Card className="import-grid__main">
+            <CardHeader title="Importar Leituras do Coletor (.csv)" icon="upload" />
+            <p className="muted" style={{ marginBottom: '16px' }}>
+              Suba o CSV exportado do coletor de dados. O sistema deduplica as leituras, insere os novos eventos na sessão ativa do PC e atualiza o status/sala dos bens correspondentes sem apagar a base.
+            </p>
+            <input
+              ref={collectorInputRef}
+              type="file"
+              accept=".csv"
+              className="sr-only"
+              onChange={(e) => void handleCollectorFile(e.target.files?.[0])}
+            />
+            <button
+              type="button"
+              className="dropzone"
+              onClick={() => collectorInputRef.current?.click()}
+              disabled={inspectingCollector || applyingCollector}
+            >
+              <span className="dropzone__icon">
+                <Icon name="file" size={28} />
+              </span>
+              <span className="dropzone__title">
+                {collectorFileName ?? 'Clique para selecionar o CSV de leituras do coletor'}
+              </span>
+              <span className="dropzone__subtitle">
+                UTF-8 com BOM, separador ; ou ,
+              </span>
+            </button>
+
+            {inspectingCollector ? (
+              <div className="inline-status" style={{ marginTop: '12px' }}>
+                <span className="spinner" /> Analisando prévia das leituras...
+              </div>
+            ) : null}
+
+            {collectorDone !== null ? (
+              <div className="alert alert--success" style={{ marginTop: '16px' }}>
+                <Icon name="check" size={18} />
+                <div>
+                  <strong>Importação de leituras do coletor concluída</strong>
+                  <ul style={{ margin: '8px 0 0 16px', padding: 0, fontSize: '13px' }}>
+                    <li><strong>Novas leituras importadas:</strong> {formatNumber(collectorDone.importedReadings)}</li>
+                    <li><strong>Duplicadas ignoradas:</strong> {formatNumber(collectorDone.duplicateIgnored)}</li>
+                    <li><strong>Bens atualizados/criados:</strong> {formatNumber(collectorDone.assetsUpdated + collectorDone.newAssetsCreated)}</li>
+                  </ul>
+                </div>
+              </div>
+            ) : null}
+
+            {collectorPreview ? (
+              <div style={{ marginTop: '16px' }} className="form-stack">
+                <div className="box" style={{ background: '#f7faf8', padding: '16px', borderRadius: '8px' }}>
+                  <h4 style={{ margin: '0 0 10px 0', color: '#0f5132' }}>Prévia do Coletor</h4>
+                  <p style={{ margin: '4px 0', fontSize: '13px' }}><strong>Arquivo:</strong> {collectorPreview.fileName} ({formatFileSize(collectorPreview.fileSize)})</p>
+                  <p style={{ margin: '4px 0', fontSize: '13px' }}><strong>Total de linhas válidas:</strong> {formatNumber(collectorPreview.validRows)}</p>
+                  
+                  <div className="preview-summary" style={{ marginTop: '12px', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))' }}>
+                    <div>
+                      <span>Novas Leituras</span>
+                      <strong>{formatNumber(collectorPreview.newReadingsCount)}</strong>
+                    </div>
+                    <div>
+                      <span>Duplicadas Ignoradas</span>
+                      <strong>{formatNumber(collectorPreview.duplicateReadingsCount)}</strong>
+                    </div>
+                    <div>
+                      <span>Linhas Ignoradas</span>
+                      <strong>{formatNumber(collectorPreview.ignoredRows)}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                {!session ? (
+                  <div className="alert alert--warning">
+                    <Icon name="alert" size={16} />
+                    <span>Atenção: Não há nenhuma sessão ativa no PC. Crie ou ative uma sessão antes de aplicar.</span>
+                  </div>
+                ) : null}
+
+                <Button
+                  variant="primary"
+                  size="lg"
+                  icon="upload"
+                  disabled={applyingCollector || collectorPreview.newReadingsCount === 0 || !session}
+                  onClick={applyCollectorImport}
+                >
+                  {applyingCollector ? 'Aplicando...' : 'Aplicar importação de leituras'}
+                </Button>
               </div>
             ) : null}
           </Card>
