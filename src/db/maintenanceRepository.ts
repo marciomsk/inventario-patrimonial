@@ -149,3 +149,7 @@ export async function updateMaintenance(id: string, input: Partial<MaintenanceIn
     return updated;
   });
 }
+
+export async function deleteMaintenance(id: string): Promise<void> {
+  await db.maintenances.delete(id);
+}

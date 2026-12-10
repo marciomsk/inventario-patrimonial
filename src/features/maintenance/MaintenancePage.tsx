@@ -12,6 +12,7 @@ import {
   createMaintenance,
   updateMaintenance,
   updateMaintenanceStatus,
+  deleteMaintenance,
   getMaintenanceHistory,
   listMaintenances,
   generateNextDocumentNumber,
@@ -374,6 +375,25 @@ export function MaintenancePage() {
                           >
                             Status
                           </Button>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            icon="trash"
+                            style={{ color: '#e53e3e', borderColor: '#feb2b2' }}
+                            onClick={async () => {
+                              if (confirm(`Deseja realmente excluir o registro de manutenção da plaqueta ${item.plaqueta} (${item.manutencaoProposta})?`)) {
+                                try {
+                                  await deleteMaintenance(item.id);
+                                  push('Registro de manutenção excluído com sucesso.', 'success');
+                                } catch (err) {
+                                  push('Erro ao excluir registro de manutenção.', 'error');
+                                }
+                              }
+                            }}
+                            title="Excluir manutenção"
+                          >
+                            Excluir
+                          </Button>
                           {item.status === 'APROVADO_TROCA' && asset && !asset.baixado ? (
                             <Button
                               size="sm"
@@ -407,12 +427,38 @@ export function MaintenancePage() {
         title={editingItem ? `Editar Solicitação — ${editingItem.numeroDocumento}` : 'Nova Solicitação de Conserto ou Troca'}
         footer={
           <>
-            <Button variant="secondary" onClick={() => setModalOpen(false)}>
-              Cancelar
-            </Button>
-            <Button variant="primary" icon="save" onClick={handleSave}>
-              Salvar solicitação
-            </Button>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              {editingItem ? (
+                <Button
+                  variant="secondary"
+                  icon="trash"
+                  style={{ color: '#e53e3e', borderColor: '#feb2b2' }}
+                  onClick={async () => {
+                    if (confirm(`Deseja realmente excluir o registro de manutenção da plaqueta ${editingItem.plaqueta} (${editingItem.manutencaoProposta})?`)) {
+                      try {
+                        await deleteMaintenance(editingItem.id);
+                        push('Registro de manutenção excluído com sucesso.', 'success');
+                        setModalOpen(false);
+                        setEditingItem(null);
+                        resetForm();
+                      } catch (err) {
+                        push('Erro ao excluir registro de manutenção.', 'error');
+                      }
+                    }
+                  }}
+                >
+                  Excluir
+                </Button>
+              ) : null}
+            </div>
+            <div style={{ display: 'flex', gap: '8px' }}>
+              <Button variant="secondary" onClick={() => setModalOpen(false)}>
+                Cancelar
+              </Button>
+              <Button variant="primary" icon="save" onClick={handleSave}>
+                Salvar solicitação
+              </Button>
+            </div>
           </>
         }
       >
