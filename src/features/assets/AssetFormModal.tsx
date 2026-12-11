@@ -286,10 +286,10 @@ function AssetFormContent({
                 <div style={{ background: '#fff', padding: '10px 12px', borderRadius: '6px', border: '1px solid #f5c6cb', marginBottom: '12px', fontSize: '13px' }}>
                   <div><strong>Plaqueta:</strong> {asset.plaqueta}</div>
                   <div><strong>Descrição:</strong> {asset.descricao || 'Sem descrição'}</div>
-                  <div><strong>Origem:</strong> {asset.source === 'xlsx-legado' || asset.source === 'senior' ? 'Oficial importado da planilha' : asset.source}</div>
+                  <div><strong>Origem:</strong> {asset.source === 'xlsx-legado' || asset.source === 'csv-senior' ? 'Oficial importado da planilha' : asset.source}</div>
                 </div>
                 <p style={{ margin: '0 0 16px 0', fontSize: '13px', color: '#721c24' }}>
-                  {asset.source === 'xlsx-legado' || asset.source === 'senior'
+                  {asset.source === 'xlsx-legado' || asset.source === 'csv-senior'
                     ? '⚠️ Atenção: Este é um bem oficial importado da planilha do Senior. A exclusão removerá o registro do banco local.'
                     : 'Esta ação removerá o cadastro e seus eventos vinculados para evitar pendências órfãs.'}
                 </p>
