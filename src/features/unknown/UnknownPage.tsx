@@ -8,6 +8,7 @@ import { useInventoryData } from '../../hooks/useInventoryData';
 import { formatDateTime, formatNumber } from '../../domain/format';
 import { roomLabel } from '../../domain/plaqueta';
 import { exportUnknownCsv } from '../../services/export';
+import { AssetFormModal } from '../assets/AssetFormModal';
 import type { InventoryEvent } from '../../domain/types';
 
 type Tab = 'nao_cadastrado' | 'duplicado_cadastro';
@@ -20,10 +21,17 @@ interface Group {
 }
 
 export function UnknownPage() {
-  const { session } = useApp();
-  const { events, summary, loading } = useInventoryData();
+  const { session, settings } = useApp();
+  const { events, summary, loading, roomList, roomForLabel } = useInventoryData();
   const { push } = useToast();
   const [tab, setTab] = useState<Tab>('nao_cadastrado');
+  const [registerOpen, setRegisterOpen] = useState(false);
+  const [initialPlaqueta, setInitialPlaqueta] = useState<string | undefined>(undefined);
+  const [initialRoomLabel, setInitialRoomLabel] = useState<string | undefined>(undefined);
+
+  const deviceId = settings?.deviceId ?? '';
+  const salaAtual = settings?.salaAtual ?? '';
+  const salaAtualRoom = useMemo(() => roomForLabel(salaAtual), [roomForLabel, salaAtual]);
 
   const groups = useMemo(() => {
     if (!session) return [] as Group[];
@@ -70,27 +78,42 @@ export function UnknownPage() {
       />
 
       <Card>
-        <div className="tabs" role="tablist" aria-label="Tipos de leitura">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'nao_cadastrado'}
-            className={tab === 'nao_cadastrado' ? 'is-active' : ''}
-            onClick={() => setTab('nao_cadastrado')}
+        <div className="row-actions" style={{ marginBottom: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+          <div className="tabs" role="tablist" aria-label="Tipos de leitura" style={{ marginBottom: 0 }}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'nao_cadastrado'}
+              className={tab === 'nao_cadastrado' ? 'is-active' : ''}
+              onClick={() => setTab('nao_cadastrado')}
+            >
+              Sem cadastro
+              <Badge tone="danger">{formatNumber(summary.naoCadastrados)}</Badge>
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === 'duplicado_cadastro'}
+              className={tab === 'duplicado_cadastro' ? 'is-active' : ''}
+              onClick={() => setTab('duplicado_cadastro')}
+            >
+              Cadastro duplicado
+              <Badge tone="info">{formatNumber(summary.cadastroDuplicado)}</Badge>
+            </button>
+          </div>
+
+          <Button
+            variant="primary"
+            icon="plus"
+            disabled={!session}
+            onClick={() => {
+              setInitialPlaqueta(undefined);
+              setInitialRoomLabel(salaAtual);
+              setRegisterOpen(true);
+            }}
           >
-            Sem cadastro
-            <Badge tone="danger">{formatNumber(summary.naoCadastrados)}</Badge>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'duplicado_cadastro'}
-            className={tab === 'duplicado_cadastro' ? 'is-active' : ''}
-            onClick={() => setTab('duplicado_cadastro')}
-          >
-            Cadastro duplicado
-            <Badge tone="info">{formatNumber(summary.cadastroDuplicado)}</Badge>
-          </button>
+            Cadastrar patrimônio
+          </Button>
         </div>
 
         {loading ? (
@@ -119,6 +142,7 @@ export function UnknownPage() {
                   <th>Última sala</th>
                   <th>Última leitura</th>
                   <th>Observação</th>
+                  {tab === 'nao_cadastrado' ? <th>Ações</th> : null}
                 </tr>
               </thead>
               <tbody>
@@ -129,6 +153,22 @@ export function UnknownPage() {
                     <td>{roomLabel(group.last.localBipagem)}</td>
                     <td className="nowrap">{formatDateTime(group.last.dataHora)}</td>
                     <td>{group.last.observacao ?? '—'}</td>
+                    {tab === 'nao_cadastrado' ? (
+                      <td>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          icon="plus"
+                          onClick={() => {
+                            setInitialPlaqueta(group.plaqueta);
+                            setInitialRoomLabel(group.last.localBipagem || salaAtual);
+                            setRegisterOpen(true);
+                          }}
+                        >
+                          Cadastrar este item
+                        </Button>
+                      </td>
+                    ) : null}
                   </tr>
                 ))}
               </tbody>
@@ -141,6 +181,25 @@ export function UnknownPage() {
           para decidir o cadastro correto.
         </p>
       </Card>
+
+      <AssetFormModal
+        open={registerOpen && session !== null}
+        rooms={roomList}
+        initialPlaqueta={initialPlaqueta}
+        initialRoomLabel={initialRoomLabel}
+        create={
+          session
+            ? {
+                sessionId: session.id,
+                deviceId,
+                room: initialRoomLabel ? roomForLabel(initialRoomLabel) : salaAtualRoom,
+                defaultRoomId: initialRoomLabel ? roomForLabel(initialRoomLabel)?.id ?? null : salaAtualRoom?.id ?? null,
+              }
+            : null
+        }
+        onClose={() => setRegisterOpen(false)}
+        onSaved={() => setRegisterOpen(false)}
+      />
     </div>
   );
 }

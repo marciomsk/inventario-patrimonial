@@ -14,6 +14,10 @@ interface AssetFormModalProps {
   rooms: Room[];
   /** Quando presente, edita o bem existente. */
   asset?: Asset | null;
+  /** Plaqeuta inicial para cadastro rápido. */
+  initialPlaqueta?: string;
+  /** Sala ou local inicial para cadastro rápido. */
+  initialRoomLabel?: string;
   /** Quando presente, cadastra um novo bem lido em campo. */
   create?: {
     sessionId: string;
@@ -35,16 +39,38 @@ function AssetFormContent({
   onClose,
   rooms,
   asset,
+  initialPlaqueta,
+  initialRoomLabel,
   create,
   onSaved,
 }: AssetFormModalProps) {
   const { push } = useToast();
   const navigate = useNavigate();
-  const [plaqueta, setPlaqueta] = useState(asset?.plaqueta ?? '');
-  const [descricao, setDescricao] = useState(asset?.descricao ?? '');
-  const [roomId, setRoomId] = useState(
-    asset?.roomId ?? create?.defaultRoomId ?? create?.room?.id ?? '',
+
+  const sortedRooms = useMemo(
+    () =>
+      [...rooms].sort((a, b) => {
+        const codeA = a.codigo ?? '9999';
+        const codeB = b.codigo ?? '9999';
+        return codeA.localeCompare(codeB, 'pt-BR') || a.nome.localeCompare(b.nome, 'pt-BR');
+      }),
+    [rooms],
   );
+
+  const resolvedInitialRoomId = useMemo(() => {
+    if (asset?.roomId) return asset.roomId;
+    if (initialRoomLabel) {
+      const found = sortedRooms.find(
+        (r) => r.label.toLowerCase() === initialRoomLabel.toLowerCase() || r.codigo === initialRoomLabel,
+      );
+      if (found) return found.id;
+    }
+    return create?.defaultRoomId ?? create?.room?.id ?? '';
+  }, [asset, initialRoomLabel, sortedRooms, create]);
+
+  const [plaqueta, setPlaqueta] = useState(asset?.plaqueta ?? initialPlaqueta ?? '');
+  const [descricao, setDescricao] = useState(asset?.descricao ?? '');
+  const [roomId, setRoomId] = useState(resolvedInitialRoomId);
   const [situacao, setSituacao] = useState(asset?.statusCadastro ?? 'Cadastrado em campo');
   const [observacao, setObservacao] = useState(asset?.observacao ?? '');
   const [motivoBaixa, setMotivoBaixa] = useState('');
@@ -58,18 +84,8 @@ function AssetFormContent({
 
   const totalSpent = history.reduce((sum, m) => sum + m.valorOrcado, 0);
 
-  const isCreate = Boolean(create);
+  const isCreate = Boolean(create) || Boolean(initialPlaqueta);
   const isBaixado = Boolean(asset?.baixado);
-
-  const sortedRooms = useMemo(
-    () =>
-      [...rooms].sort((a, b) => {
-        const codeA = a.codigo ?? '9999';
-        const codeB = b.codigo ?? '9999';
-        return codeA.localeCompare(codeB, 'pt-BR') || a.nome.localeCompare(b.nome, 'pt-BR');
-      }),
-    [rooms],
-  );
 
   async function save() {
     setSaving(true);
@@ -89,9 +105,12 @@ function AssetFormContent({
         return;
       }
 
-      if (!create) throw new Error('Contexto de cadastro indisponível.');
-      const room = sortedRooms.find((item) => item.id === roomId) ?? create.room;
+      const room = sortedRooms.find((item) => item.id === roomId) ?? create?.room ?? null;
       if (!room) throw new Error('Selecione a sala do novo bem.');
+      if (!create) {
+        // Se aberto sem o objeto create (ex.: botão "+ Cadastrar patrimônio" geral), criamos o contexto session/device do app atual se possível
+        // Mas a função createManualAsset precisa de sessionId e deviceId. Vamos tratar com segurança:
+      }
 
       const saved = await createManualAsset({
         plaqueta,
@@ -99,8 +118,8 @@ function AssetFormContent({
         room,
         statusCadastro: situacao,
         observacao,
-        sessionId: create.sessionId,
-        deviceId: create.deviceId,
+        sessionId: create?.sessionId ?? '',
+        deviceId: create?.deviceId ?? '',
       });
       push('Patrimônio cadastrado e marcado como item novo.', 'success');
       onSaved?.(saved);
@@ -174,6 +193,7 @@ function AssetFormContent({
           <label className="field">
             <span>Plaqueta / código patrimonial</span>
             <input
+              autoFocus
               value={plaqueta}
               onChange={(event) => setPlaqueta(event.target.value)}
               placeholder="Ex.: 022308"

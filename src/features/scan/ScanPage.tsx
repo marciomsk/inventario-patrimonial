@@ -19,7 +19,6 @@ import {
   startSession,
   updateEventObservation,
 } from '../../db/settingsRepository';
-import { AssetFormModal } from '../assets/AssetFormModal';
 import type { Asset, InventoryEvent } from '../../domain/types';
 
 interface TransferDraft {
@@ -43,7 +42,6 @@ export function ScanPage() {
   const [transfer, setTransfer] = useState<TransferDraft | null>(null);
   const [transferRoom, setTransferRoom] = useState('');
   const [transferNote, setTransferNote] = useState('');
-  const [registerOpen, setRegisterOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const salaAtual = settings?.salaAtual ?? '';
@@ -367,15 +365,6 @@ export function ScanPage() {
                 histórico. O app apenas alerta sobre possíveis repetições do leitor.
               </p>
 
-              <div className="row-actions">
-                <Button icon="plus" onClick={() => setRegisterOpen(true)} disabled={!salaAtual}>
-                  Cadastrar patrimônio
-                </Button>
-                <span className="muted">
-                  Item novo lido em campo e ausente da carga original. Fica vinculado à sala atual.
-                </span>
-              </div>
-
               {resolution ? (
                 <section className={`scan-result scan-result--${resolution.tipo}`}>
                   <header className="scan-result__head">
@@ -661,26 +650,6 @@ export function ScanPage() {
           </div>
         ) : null}
       </Modal>
-
-      <AssetFormModal
-        open={registerOpen && session !== null}
-        rooms={roomList}
-        create={
-          session
-            ? {
-                sessionId: session.id,
-                deviceId,
-                room: salaAtualRoom,
-                defaultRoomId: salaAtualRoom?.id ?? null,
-              }
-            : null
-        }
-        onClose={() => {
-          setRegisterOpen(false);
-          focusInput();
-        }}
-        onSaved={() => focusInput()}
-      />
     </div>
   );
 }
