@@ -226,6 +226,33 @@ export async function reactivateAsset(assetId: string): Promise<Asset> {
 }
 
 /**
+ * Exclui um bem cadastrado (por engano ou duplicado) e opcionalmente
+ * remove os eventos vinculados para não deixar pendências órfãs.
+ */
+export async function deleteAssetById(assetId: string, deleteRelatedEvents = true): Promise<void> {
+  return db.transaction('rw', db.assets, db.events, async () => {
+    const asset = await db.assets.get(assetId);
+    if (!asset) throw new AssetValidationError('Bem não encontrado no cadastro local.');
+
+    await db.assets.delete(assetId);
+
+    if (deleteRelatedEvents) {
+      const eventsToDelete = await db.events.where('assetId').equals(assetId).toArray();
+      if (eventsToDelete.length > 0) {
+        const eventIds = eventsToDelete.map((e) => e.id);
+        await db.events.bulkDelete(eventIds);
+      }
+      // Também verificar eventos por plaquetaKey sem assetId ou vinculados por chave
+      const byKeyEvents = await db.events.where('plaquetaKey').equals(asset.plaquetaKey).toArray();
+      const orphanKeyEvents = byKeyEvents.filter((e) => !e.assetId || e.assetId === assetId);
+      if (orphanKeyEvents.length > 0) {
+        await db.events.bulkDelete(orphanKeyEvents.map((e) => e.id));
+      }
+    }
+  });
+}
+
+/**
  * Cadastra manualmente um bem lido em campo que não existia na carga
  * original. O bem passa a pertencer à sala atual da sessão e é marcado com
  * `isManualRegister` para o relatório de itens novos.

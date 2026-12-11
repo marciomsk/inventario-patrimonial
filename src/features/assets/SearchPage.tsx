@@ -265,7 +265,13 @@ export function SearchPage() {
         asset={selected ?? null}
         rooms={roomList}
         onClose={() => setEditOpen(false)}
-        onSaved={(saved) => setSelectedId(saved.id)}
+        onSaved={(saved) => {
+          if (saved.id === '__deleted__') {
+            setSelectedId(null);
+          } else {
+            setSelectedId(saved.id);
+          }
+        }}
       />
     </div>
   );

@@ -4,7 +4,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { Modal } from '../../components/Modal';
 import { Button } from '../../components/Button';
 import { useToast } from '../../app/ToastContext';
-import { createManualAsset, updateAsset, writeOffAsset, reactivateAsset } from '../../db/assetsRepository';
+import { createManualAsset, updateAsset, writeOffAsset, reactivateAsset, deleteAssetById } from '../../db/assetsRepository';
 import { getMaintenanceHistory } from '../../db/maintenanceRepository';
 import type { Asset, Room } from '../../domain/types';
 
@@ -75,6 +75,7 @@ function AssetFormContent({
   const [observacao, setObservacao] = useState(asset?.observacao ?? '');
   const [motivoBaixa, setMotivoBaixa] = useState('');
   const [showWriteOffInput, setShowWriteOffInput] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const history = useLiveQuery(
@@ -165,6 +166,23 @@ function AssetFormContent({
     }
   }
 
+  async function handleDelete() {
+    if (!asset) return;
+    setSaving(true);
+    try {
+      await deleteAssetById(asset.id, true);
+      push(`Bem ${asset.plaqueta} excluído com sucesso do banco local.`, 'success');
+      onClose();
+      // Opcional: callback de salvamento/deleção
+      onSaved?.({ ...asset, id: '__deleted__' });
+    } catch (error) {
+      push(error instanceof Error ? error.message : 'Falha ao excluir o bem.', 'error');
+    } finally {
+      setSaving(false);
+      setShowDeleteConfirm(false);
+    }
+  }
+
   return (
     <Modal
       open={open}
@@ -173,6 +191,19 @@ function AssetFormContent({
       title={isCreate ? 'Cadastrar patrimônio' : 'Editar bem'}
       footer={
         <>
+          <div style={{ marginRight: 'auto' }}>
+            {!isCreate && asset ? (
+              <Button
+                type="button"
+                variant="danger"
+                size="sm"
+                onClick={() => setShowDeleteConfirm(true)}
+                disabled={saving}
+              >
+                Excluir cadastro
+              </Button>
+            ) : null}
+          </div>
           <Button variant="secondary" onClick={onClose}>
             Cancelar
           </Button>
@@ -246,6 +277,33 @@ function AssetFormContent({
 
         {!isCreate && asset ? (
           <div style={{ marginTop: '16px', borderTop: '1px solid #e0e8e3', paddingTop: '16px' }}>
+            {showDeleteConfirm ? (
+              <div style={{ background: '#fdeaea', border: '1px solid #f5c6cb', padding: '16px', borderRadius: '8px', marginBottom: '16px' }}>
+                <h4 style={{ color: '#9b1c1c', marginTop: 0, marginBottom: '8px' }}>⚠️ Confirmar exclusão definitiva do bem?</h4>
+                <p style={{ margin: '0 0 12px 0', fontSize: '14px', lineHeight: '1.5' }}>
+                  Você está prestes a excluir permanentemente o bem cadastrado abaixo do banco de dados local do aplicativo:
+                </p>
+                <div style={{ background: '#fff', padding: '10px 12px', borderRadius: '6px', border: '1px solid #f5c6cb', marginBottom: '12px', fontSize: '13px' }}>
+                  <div><strong>Plaqueta:</strong> {asset.plaqueta}</div>
+                  <div><strong>Descrição:</strong> {asset.descricao || 'Sem descrição'}</div>
+                  <div><strong>Origem:</strong> {asset.source === 'xlsx-legado' || asset.source === 'senior' ? 'Oficial importado da planilha' : asset.source}</div>
+                </div>
+                <p style={{ margin: '0 0 16px 0', fontSize: '13px', color: '#721c24' }}>
+                  {asset.source === 'xlsx-legado' || asset.source === 'senior'
+                    ? '⚠️ Atenção: Este é um bem oficial importado da planilha do Senior. A exclusão removerá o registro do banco local.'
+                    : 'Esta ação removerá o cadastro e seus eventos vinculados para evitar pendências órfãs.'}
+                </p>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <Button variant="danger" size="sm" disabled={saving} onClick={handleDelete}>
+                    Sim, excluir permanentemente
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => setShowDeleteConfirm(false)}>
+                    Cancelar
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+
             <div style={{ background: '#eef3ef', padding: '12px', borderRadius: '8px', marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <div>
                 <strong>Histórico de Manutenções:</strong> {history.length} conserto(s) · Gasto total: <strong>R$ {totalSpent.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</strong>
