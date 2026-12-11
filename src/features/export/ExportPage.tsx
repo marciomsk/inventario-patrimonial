@@ -44,6 +44,7 @@ export function ExportPage() {
   const [roomEntregueInput, setRoomEntregueInput] = useState(false);
   const [selectedResponsible, setSelectedResponsible] = useState('');
   const [selectedFilial, setSelectedFilial] = useState('Filial 1');
+  const [onlyPendingFilial, setOnlyPendingFilial] = useState(false);
 
   // Filter states for Export Leituras da Sessão Ativa
   const [sessionStartDate, setSessionStartDate] = useState('');
@@ -488,6 +489,14 @@ export function ExportPage() {
               <option value="Filial 2">Filial 2</option>
               <option value="Todas">Todas as Filiais</option>
             </select>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', fontSize: '13px' }}>
+              <input
+                type="checkbox"
+                checked={onlyPendingFilial}
+                onChange={(e) => setOnlyPendingFilial(e.target.checked)}
+              />
+              Somente itens pendentes (não lidos na sessão)
+            </label>
             <Button
               variant="primary"
               icon="download"
@@ -499,6 +508,7 @@ export function ExportPage() {
                   states,
                   events,
                   sessionId,
+                  onlyPending: onlyPendingFilial,
                 });
                 push(`Relatório consolidado da ${selectedFilial} aberto para impressão.`, 'success');
               }}

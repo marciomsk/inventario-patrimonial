@@ -317,15 +317,60 @@ export interface FilialReportData {
   states: Map<string, AssetSessionState>;
   events: InventoryEvent[];
   sessionId: string | null;
+  onlyPending?: boolean;
 }
 
 export function generateFilialPdfReport(data: FilialReportData) {
-  const { filial, rooms, assets, states, sessionId } = data;
+  const { filial, rooms, assets, states, sessionId, onlyPending } = data;
   const targetRooms = filial === 'Todas'
     ? rooms
     : rooms.filter((r) => (r.filial ?? 'Filial 1') === filial);
 
   const now = formatDateTime(new Date().toISOString());
+
+  // Filter and prepare room data
+  const processedRooms = targetRooms.map((room) => {
+    const roomAssets = assets.filter((a) => {
+      const inRoom = room.id ? a.roomId === room.id : a.localOriginal === room.label;
+      if (!inRoom) return false;
+      if (room.codigo && a.plaqueta.trim() === room.codigo.trim()) return false;
+      return true;
+    }).sort((a, b) => a.plaqueta.localeCompare(b.plaqueta, 'pt-BR'));
+
+    const activeRoomAssets = roomAssets.filter((a) => !a.baixado);
+    
+    let filteredAssets = activeRoomAssets;
+    if (onlyPending) {
+      filteredAssets = activeRoomAssets.filter((a) => {
+        const state = sessionId ? states.get(a.id) : undefined;
+        const conferido = state?.conferido ?? false;
+        return !conferido;
+      });
+    }
+
+    const total = activeRoomAssets.length;
+    const conferidos = activeRoomAssets.filter((a) => sessionId && states.get(a.id)?.conferido).length;
+    const pendentes = total - conferidos;
+    const percentual = total === 0 ? 0 : Math.round((conferidos / total) * 100);
+
+    return {
+      room,
+      roomAssets: filteredAssets,
+      total,
+      conferidos,
+      pendentes,
+      percentual,
+    };
+  }).filter((item) => {
+    if (onlyPending) {
+      return item.roomAssets.length > 0;
+    }
+    return true;
+  });
+
+  const titleText = onlyPending
+    ? `RELATÓRIO DE PENDÊNCIAS POR FILIAL — ${filial}`
+    : `Relatório Consolidado por Filial`;
 
   let html = `
     <!DOCTYPE html>
@@ -334,7 +379,7 @@ export function generateFilialPdfReport(data: FilialReportData) {
       <meta charset="UTF-8">
       <title>Relatório por Filial - ${filial}</title>
       <style>
-        @page { size: A4; margin: 10mm 12mm; }
+        @page { size: A4 portrait; margin: 0; }
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #14211b; margin: 0; padding: 24px; font-size: 11px; line-height: 1.15; }
         header { border-bottom: 2px solid #0f5132; padding-bottom: 8px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-start; }
         h1 { font-size: 18px; color: #0f5132; margin: 0 0 2px 0; }
@@ -364,29 +409,18 @@ export function generateFilialPdfReport(data: FilialReportData) {
       </div>
       <header>
         <div>
-          <h1>Relatório Consolidado por Filial</h1>
-          <div class="meta">Sistema de Inventário Patrimonial · Gerado em ${now}</div>
+          <h1>${titleText}</h1>
+          <div class="meta">Sistema de Inventário Patrimonial · Gerado em ${now} ${onlyPending ? '· Filtro: Somente itens pendentes' : ''}</div>
         </div>
         <div style="text-align: right;">
           <strong>Filial:</strong> ${filial}<br>
-          <strong>Total de Setores:</strong> ${targetRooms.length}
+          <strong>Total de Setores:</strong> ${processedRooms.length}
         </div>
       </header>
   `;
 
-  for (const room of targetRooms) {
-    const roomAssets = assets.filter((a) => {
-      const inRoom = room.id ? a.roomId === room.id : a.localOriginal === room.label;
-      if (!inRoom) return false;
-      if (room.codigo && a.plaqueta.trim() === room.codigo.trim()) return false;
-      return true;
-    }).sort((a, b) => a.plaqueta.localeCompare(b.plaqueta, 'pt-BR'));
-
-    const activeRoomAssets = roomAssets.filter((a) => !a.baixado);
-    const total = activeRoomAssets.length;
-    const conferidos = activeRoomAssets.filter((a) => sessionId && states.get(a.id)?.conferido).length;
-    const pendentes = total - conferidos;
-    const percentual = total === 0 ? 0 : Math.round((conferidos / total) * 100);
+  for (const item of processedRooms) {
+    const { room, roomAssets, total, conferidos, pendentes, percentual } = item;
 
     html += `
       <h2>Setor: ${room.label} ${room.responsavel ? `(Resp: ${room.responsavel})` : ''} — [Ativos: ${total} | Conf: ${conferidos} | Pend: ${pendentes} | Cobertura: ${percentual}%]</h2>

@@ -171,14 +171,14 @@ import{n as e}from"./format-CSwli7YR.js";function t(t){let{room:n,assets:r,state
       </div>
     </body>
     </html>
-  `;let l=window.open(``,`_blank`);l&&(l.document.write(c),l.document.close())}function r(t){let{filial:n,rooms:r,assets:i,states:a,sessionId:o}=t,s=n===`Todas`?r:r.filter(e=>(e.filial??`Filial 1`)===n),c=`
+  `;let l=window.open(``,`_blank`);l&&(l.document.write(c),l.document.close())}function r(t){let{filial:n,rooms:r,assets:i,states:a,sessionId:o,onlyPending:s}=t,c=n===`Todas`?r:r.filter(e=>(e.filial??`Filial 1`)===n),l=e(new Date().toISOString()),u=c.map(e=>{let t=i.filter(t=>!(!(e.id?t.roomId===e.id:t.localOriginal===e.label)||e.codigo&&t.plaqueta.trim()===e.codigo.trim())).sort((e,t)=>e.plaqueta.localeCompare(t.plaqueta,`pt-BR`)).filter(e=>!e.baixado),n=t;s&&(n=t.filter(e=>!((o?a.get(e.id):void 0)?.conferido??!1)));let r=t.length,c=t.filter(e=>o&&a.get(e.id)?.conferido).length,l=r-c,u=r===0?0:Math.round(c/r*100);return{room:e,roomAssets:n,total:r,conferidos:c,pendentes:l,percentual:u}}).filter(e=>!s||e.roomAssets.length>0),d=`
     <!DOCTYPE html>
     <html lang="pt-BR">
     <head>
       <meta charset="UTF-8">
       <title>Relatório por Filial - ${n}</title>
       <style>
-        @page { size: A4; margin: 10mm 12mm; }
+        @page { size: A4 portrait; margin: 0; }
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #14211b; margin: 0; padding: 24px; font-size: 11px; line-height: 1.15; }
         header { border-bottom: 2px solid #0f5132; padding-bottom: 8px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-start; }
         h1 { font-size: 18px; color: #0f5132; margin: 0 0 2px 0; }
@@ -208,16 +208,16 @@ import{n as e}from"./format-CSwli7YR.js";function t(t){let{room:n,assets:r,state
       </div>
       <header>
         <div>
-          <h1>Relatório Consolidado por Filial</h1>
-          <div class="meta">Sistema de Inventário Patrimonial · Gerado em ${e(new Date().toISOString())}</div>
+          <h1>${s?`RELATÓRIO DE PENDÊNCIAS POR FILIAL — ${n}`:`Relatório Consolidado por Filial`}</h1>
+          <div class="meta">Sistema de Inventário Patrimonial · Gerado em ${l} ${s?`· Filtro: Somente itens pendentes`:``}</div>
         </div>
         <div style="text-align: right;">
           <strong>Filial:</strong> ${n}<br>
-          <strong>Total de Setores:</strong> ${s.length}
+          <strong>Total de Setores:</strong> ${u.length}
         </div>
       </header>
-  `;for(let e of s){let t=i.filter(t=>!(!(e.id?t.roomId===e.id:t.localOriginal===e.label)||e.codigo&&t.plaqueta.trim()===e.codigo.trim())).sort((e,t)=>e.plaqueta.localeCompare(t.plaqueta,`pt-BR`)),n=t.filter(e=>!e.baixado),r=n.length,s=n.filter(e=>o&&a.get(e.id)?.conferido).length,l=r-s,u=r===0?0:Math.round(s/r*100);c+=`
-      <h2>Setor: ${e.label} ${e.responsavel?`(Resp: ${e.responsavel})`:``} — [Ativos: ${r} | Conf: ${s} | Pend: ${l} | Cobertura: ${u}%]</h2>
+  `;for(let e of u){let{room:t,roomAssets:n,total:r,conferidos:i,pendentes:s,percentual:c}=e;d+=`
+      <h2>Setor: ${t.label} ${t.responsavel?`(Resp: ${t.responsavel})`:``} — [Ativos: ${r} | Conf: ${i} | Pend: ${s} | Cobertura: ${c}%]</h2>
       <table>
         <thead>
           <tr>
@@ -228,17 +228,17 @@ import{n as e}from"./format-CSwli7YR.js";function t(t){let{room:n,assets:r,state
           </tr>
         </thead>
         <tbody>
-    `;for(let e of t){let t=o?a.get(e.id):void 0,n=t?.conferido??!1,r=t?.divergente??!1,i=`PENDENTE`,s=`badge-pendente`,l=e.observacao??``;e.baixado?(i=`BAIXADO`,s=`badge-baixado`,l=e.motivoBaixa?`Baixado: ${e.motivoBaixa}`:`Baixado`):n&&(r?(i=`DIVERGENTE`,s=`badge-divergente`):(i=`CONFERIDO`,s=`badge-conferido`)),c+=`
+    `;for(let e of n){let t=o?a.get(e.id):void 0,n=t?.conferido??!1,r=t?.divergente??!1,i=`PENDENTE`,s=`badge-pendente`,c=e.observacao??``;e.baixado?(i=`BAIXADO`,s=`badge-baixado`,c=e.motivoBaixa?`Baixado: ${e.motivoBaixa}`:`Baixado`):n&&(r?(i=`DIVERGENTE`,s=`badge-divergente`):(i=`CONFERIDO`,s=`badge-conferido`)),d+=`
         <tr>
           <td style="font-family: monospace; font-weight: bold;">${e.plaqueta}</td>
           <td class="desc">${e.descricao||`Sem descrição`}</td>
           <td><span class="badge ${s}">${i}</span></td>
-          <td>${l}</td>
+          <td>${c}</td>
         </tr>
-      `}c+=`
+      `}d+=`
         </tbody>
       </table>
-    `}c+=`
+    `}d+=`
       <div class="signatures">
         <div class="sig-box">
           Assinatura do Gestor da Filial<br>
@@ -251,7 +251,7 @@ import{n as e}from"./format-CSwli7YR.js";function t(t){let{room:n,assets:r,state
       </div>
     </body>
     </html>
-  `;let l=window.open(``,`_blank`);l&&(l.document.write(c),l.document.close())}async function i(e){let{maintenance:t,asset:n,room:r,pastCount:i,totalPastSpent:a}=e,o=``;try{let e=typeof window<`u`?window.location.origin:``,t=await fetch(`${e}/logo-dores.png`);if(t.ok){let e=await t.blob();o=await new Promise(t=>{let n=new FileReader;n.onloadend=()=>t(n.result),n.readAsDataURL(e)})}}catch{}let s=t.valorBemNovo??0,c=a+t.valorOrcado,l=s>0?Math.round(c/s*100):0,u=`
+  `;let f=window.open(``,`_blank`);f&&(f.document.write(d),f.document.close())}async function i(e){let{maintenance:t,asset:n,room:r,pastCount:i,totalPastSpent:a}=e,o=``;try{let e=typeof window<`u`?window.location.origin:``,t=await fetch(`${e}/logo-dores.png`);if(t.ok){let e=await t.blob();o=await new Promise(t=>{let n=new FileReader;n.onloadend=()=>t(n.result),n.readAsDataURL(e)})}}catch{}let s=t.valorBemNovo??0,c=a+t.valorOrcado,l=s>0?Math.round(c/s*100):0,u=`
     <!DOCTYPE html>
     <html lang="pt-BR">
     <head>
