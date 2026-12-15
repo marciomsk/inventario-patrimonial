@@ -18,14 +18,14 @@ import {
   generateNextDocumentNumber,
 } from '../../db/maintenanceRepository';
 import { writeOffAsset } from '../../db/assetsRepository';
-import { generateMaintenancePdfReport } from '../../services/pdfReport';
+import { generateMaintenancePdfReport, generateMaintenanceListPdfReport } from '../../services/pdfReport';
 import { formatDateTime, formatNumber } from '../../domain/format';
 import { plaquetaKey } from '../../domain/plaqueta';
 import type { Maintenance, MaintenanceStatus } from '../../domain/types';
 
 const STATUS_LABELS: Record<MaintenanceStatus, string> = {
   EM_APROVACAO: 'Em Aprovação',
-  APROVADO_CONSERTO: 'Aprovado Conserto',
+  APROVADO_CONSERTO: 'Em Conserto (Aprovado)',
   APROVADO_TROCA: 'Aprovado Troca',
   CONCLUIDO: 'Concluído',
   REPROVADO: 'Reprovado',
@@ -45,6 +45,8 @@ export function MaintenancePage() {
   const maintenances = useLiveQuery(() => listMaintenances(), []) ?? [];
 
   const [term, setTerm] = useState('');
+  const [selectedStatusFilter, setSelectedStatusFilter] = useState<string>('TODOS');
+  const [activeCardFilter, setActiveCardFilter] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<Maintenance | null>(null);
   const [statusModalItem, setStatusModalItem] = useState<Maintenance | null>(null);
@@ -109,15 +111,31 @@ export function MaintenancePage() {
 
   const filteredMaintenances = useMemo(() => {
     const clean = term.trim().toLowerCase();
-    if (!clean) return maintenances;
-    return maintenances.filter(
-      (m) =>
+    
+    // Determine active filter type
+    const activeFilter = activeCardFilter || (selectedStatusFilter !== 'TODOS' ? selectedStatusFilter : null);
+
+    return maintenances.filter((m) => {
+      // Status / Card Filter check
+      if (activeFilter) {
+        if (activeFilter === 'EM_APROVACAO' && m.status !== 'EM_APROVACAO') return false;
+        if (activeFilter === 'APROVADO_CONSERTO' && m.status !== 'APROVADO_CONSERTO') return false;
+        if (activeFilter === 'INVIABILIDADE' && (!(m.valorBemNovo && m.valorBemNovo > 0) || (m.valorOrcado / m.valorBemNovo < 0.6))) return false;
+        if (activeFilter === 'CONCLUIDO' && m.status !== 'CONCLUIDO') return false;
+        if (activeFilter === 'REPROVADO' && m.status !== 'REPROVADO') return false;
+        if (activeFilter === 'APROVADO_TROCA' && m.status !== 'APROVADO_TROCA') return false;
+      }
+
+      // Search term check
+      if (!clean) return true;
+      return (
         m.plaqueta.toLowerCase().includes(clean) ||
         m.numeroDocumento.toLowerCase().includes(clean) ||
         m.fornecedor.toLowerCase().includes(clean) ||
-        m.manutencaoProposta.toLowerCase().includes(clean),
-    );
-  }, [maintenances, term]);
+        m.manutencaoProposta.toLowerCase().includes(clean)
+      );
+    });
+  }, [maintenances, term, selectedStatusFilter, activeCardFilter]);
 
   async function openNew() {
     setEditingItem(null);
@@ -233,30 +251,60 @@ export function MaintenancePage() {
       />
 
       <div className="stats-grid stats-grid--compact">
-        <StatCard
-          label="Em Aprovação"
-          value={formatNumber(emAprovacaoCount)}
-          icon="clipboard"
-          tone="warning"
-        />
-        <StatCard
-          label="Em Conserto"
-          value={formatNumber(emConsertoCount)}
-          icon="refresh"
-          tone="info"
-        />
+        <div
+          onClick={() => {
+            const next = activeCardFilter === 'EM_APROVACAO' ? null : 'EM_APROVACAO';
+            setActiveCardFilter(next);
+            if (next) setSelectedStatusFilter('TODOS');
+          }}
+          className={activeCardFilter === 'EM_APROVACAO' ? 'stat-card--active' : undefined}
+          style={{ cursor: 'pointer', transition: 'transform 0.15s ease' }}
+        >
+          <StatCard
+            label="Em Aprovação"
+            value={formatNumber(emAprovacaoCount)}
+            icon="clipboard"
+            tone="warning"
+          />
+        </div>
+        <div
+          onClick={() => {
+            const next = activeCardFilter === 'APROVADO_CONSERTO' ? null : 'APROVADO_CONSERTO';
+            setActiveCardFilter(next);
+            if (next) setSelectedStatusFilter('TODOS');
+          }}
+          className={activeCardFilter === 'APROVADO_CONSERTO' ? 'stat-card--active' : undefined}
+          style={{ cursor: 'pointer', transition: 'transform 0.15s ease' }}
+        >
+          <StatCard
+            label="Em Conserto"
+            value={formatNumber(emConsertoCount)}
+            icon="refresh"
+            tone="info"
+          />
+        </div>
         <StatCard
           label="Gasto no Ano"
           value={`R$ ${gastoAcumuladoAno.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`}
           icon="dashboard"
           tone="success"
         />
-        <StatCard
-          label="Alertas Inviabilidade"
-          value={formatNumber(totalInviabilidadeAlerts)}
-          icon="alert"
-          tone={totalInviabilidadeAlerts > 0 ? 'danger' : 'success'}
-        />
+        <div
+          onClick={() => {
+            const next = activeCardFilter === 'INVIABILIDADE' ? null : 'INVIABILIDADE';
+            setActiveCardFilter(next);
+            if (next) setSelectedStatusFilter('TODOS');
+          }}
+          className={activeCardFilter === 'INVIABILIDADE' ? 'stat-card--active' : undefined}
+          style={{ cursor: 'pointer', transition: 'transform 0.15s ease' }}
+        >
+          <StatCard
+            label="Alertas Inviabilidade"
+            value={formatNumber(totalInviabilidadeAlerts)}
+            icon="alert"
+            tone={totalInviabilidadeAlerts > 0 ? 'danger' : 'success'}
+          />
+        </div>
       </div>
 
       <Card>
@@ -270,6 +318,43 @@ export function MaintenancePage() {
               autoComplete="off"
             />
           </label>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <select
+              value={selectedStatusFilter}
+              onChange={(e) => {
+                setSelectedStatusFilter(e.target.value);
+                if (e.target.value !== 'TODOS') setActiveCardFilter(null);
+              }}
+              style={{ padding: '6px 10px', borderRadius: '6px', border: '1px solid #cbd5e0', fontSize: '13px', background: '#fff' }}
+            >
+              <option value="TODOS">Status: Todos</option>
+              <option value="EM_APROVACAO">Em Aprovação</option>
+              <option value="APROVADO_CONSERTO">Em Conserto (Aprovado)</option>
+              <option value="CONCLUIDO">Concluído</option>
+              <option value="REPROVADO">Reprovado</option>
+            </select>
+            <Button
+              variant="secondary"
+              icon="download"
+              onClick={() => {
+                let filterTitle = 'RELATÓRIO GERAL DE MANUTENÇÕES';
+                if (activeCardFilter === 'EM_APROVACAO' || selectedStatusFilter === 'EM_APROVACAO') {
+                  filterTitle = 'RELATÓRIO DE MANUTENÇÕES EM APROVAÇÃO';
+                } else if (activeCardFilter === 'APROVADO_CONSERTO' || selectedStatusFilter === 'APROVADO_CONSERTO') {
+                  filterTitle = 'RELATÓRIO DE EQUIPAMENTOS EM CONSERTO (FORA DA EMPRESA)';
+                } else if (activeCardFilter === 'CONCLUIDO' || selectedStatusFilter === 'CONCLUIDO') {
+                  filterTitle = 'RELATÓRIO DE MANUTENÇÕES CONCLUÍDAS';
+                } else if (activeCardFilter === 'REPROVADO' || selectedStatusFilter === 'REPROVADO') {
+                  filterTitle = 'RELATÓRIO DE MANUTENÇÕES REPROVADAS';
+                } else if (activeCardFilter === 'INVIABILIDADE') {
+                  filterTitle = 'RELATÓRIO DE ALERTAS DE INVIABILIDADE';
+                }
+                generateMaintenanceListPdfReport(filteredMaintenances, filterTitle, assetsById);
+              }}
+            >
+              Imprimir PDF (Lista)
+            </Button>
+          </div>
           <span className="filters__count">{formatNumber(filteredMaintenances.length)} solicitações</span>
         </div>
 

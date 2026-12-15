@@ -705,6 +705,164 @@ export async function generateMaintenancePdfReport(data: MaintenanceReportData) 
   }
 }
 
+export async function generateMaintenanceListPdfReport(
+  items: Maintenance[],
+  filterTitle: string,
+  assetsById: Map<string, Asset>
+) {
+  let logoBase64 = '';
+  try {
+    const origin = typeof window !== 'undefined' ? window.location.origin : '';
+    const res = await fetch(`${origin}/logo-dores.png`);
+    if (res.ok) {
+      const blob = await res.blob();
+      logoBase64 = await new Promise<string>((resolve) => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result as string);
+        reader.readAsDataURL(blob);
+      });
+    }
+  } catch {
+    // Fallback silencioso
+  }
+
+  const now = formatDateTime(new Date().toISOString());
+  const totalOrcadoSum = items.reduce((sum, item) => sum + item.valorOrcado, 0);
+
+  const statusDisplayLabels: Record<string, string> = {
+    EM_APROVACAO: 'Em Aprovação',
+    APROVADO_CONSERTO: 'Em Conserto (Aprovado)',
+    APROVADO_TROCA: 'Aprovado Troca',
+    CONCLUIDO: 'Concluído',
+    REPROVADO: 'Reprovado',
+  };
+
+  const html = `
+    <!DOCTYPE html>
+    <html lang="pt-BR">
+    <head>
+      <meta charset="UTF-8">
+      <title>${filterTitle}</title>
+      <style>
+        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        @page { size: A4 portrait; margin: 0; }
+        body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: 0; padding: 0; background-color: #fff; width: 210mm; font-size: 10.5px; }
+        .print-page {
+          width: 210mm;
+          min-height: 296mm;
+          box-sizing: border-box;
+          padding: 10mm 12mm;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+        header { border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .logo-title { display: flex; align-items: center; gap: 12px; }
+        .logo-title img { height: 50px; width: auto; object-fit: contain; }
+        h1 { font-size: 15px; font-weight: bold; color: #000; margin: 0; text-transform: uppercase; }
+        .subtitle { font-size: 13px; font-weight: bold; color: #000; text-align: center; margin-bottom: 8px; text-transform: uppercase; background: #e5e7eb; padding: 5px; border: 1px solid #000; }
+        .meta { font-size: 11px; font-weight: bold; color: #333; text-align: right; margin-bottom: 6px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        th, td { border: 1px solid #000; padding: 4px 6px; text-align: left; font-size: 9.5px; line-height: 1.15; }
+        th { background-color: #e5e7eb; color: #000; font-weight: bold; text-transform: uppercase; }
+        .total-row td { font-weight: bold; background-color: #f3f4f6; }
+        .signatures { margin-top: 30px; display: flex; justify-content: space-between; page-break-inside: avoid; }
+        .sig-box { width: 46%; border-top: 1px solid #000; text-align: center; padding-top: 6px; font-size: 11px; font-weight: bold; color: #000; }
+        @media print {
+          body { padding: 0; background: #fff; }
+          button { display: none !important; }
+        }
+      </style>
+    </head>
+    <body>
+      <div style="text-align: right; margin-bottom: 8px;">
+        <button onclick="window.print()" style="background: #0f5132; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">Imprimir / Salvar PDF</button>
+      </div>
+
+      <div class="print-page">
+        <div>
+          <header>
+            <div class="logo-title">
+              ${logoBase64 ? `<img src="${logoBase64}" alt="Clube Dores">` : ''}
+              <div>
+                <h1>CLUBE RECREATIVO DORES</h1>
+                <div style="font-size: 11px; font-weight: bold;">CONTROLE DE PATRIMÔNIO</div>
+              </div>
+            </div>
+            <div class="meta">Gerado em: ${now}</div>
+          </header>
+
+          <div class="subtitle">${filterTitle}</div>
+
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 13%;">Documento</th>
+                <th style="width: 9%;">Data</th>
+                <th style="width: 11%;">Plaqueta</th>
+                <th style="width: 22%;">Equipamento</th>
+                <th style="width: 14%;">Fornecedor</th>
+                <th style="width: 16%;">Serviço / Motivo</th>
+                <th style="width: 9%; text-align: right;">Valor Orçado</th>
+                <th style="width: 6%;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${items.length === 0 ? `
+                <tr>
+                  <td colspan="8" style="text-align: center; padding: 12px;">Nenhum registro encontrado para o filtro selecionado.</td>
+                </tr>
+              ` : items.map((item) => {
+                const asset = assetsById.get(item.assetId ?? '');
+                const desc = asset?.descricao || 'Equipamento externo';
+                const dateOnly = item.dataSolicitacao ? item.dataSolicitacao.substring(0, 10).split('-').reverse().join('/') : '—';
+                const statusText = statusDisplayLabels[item.status] || item.status;
+                return `
+                  <tr>
+                    <td><strong>${item.numeroDocumento}</strong></td>
+                    <td>${dateOnly}</td>
+                    <td style="font-family: monospace; font-weight: bold;">${item.plaqueta}</td>
+                    <td>${desc}</td>
+                    <td>${item.fornecedor}</td>
+                    <td>${item.manutencaoProposta}</td>
+                    <td style="text-align: right; white-space: nowrap;">R$ ${item.valorOrcado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
+                    <td>${statusText}</td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+            ${items.length > 0 ? `
+            <tfoot>
+              <tr class="total-row">
+                <td colspan="6" style="text-align: right;">TOTAL (${items.length} itens):</td>
+                <td style="text-align: right; white-space: nowrap;">R$ ${totalOrcadoSum.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+            ` : ''}
+          </table>
+        </div>
+
+        <div class="signatures">
+          <div class="sig-box">
+            Setor de Patrimônio
+          </div>
+          <div class="sig-box">
+            Comissão Administrativa / Diretoria
+          </div>
+        </div>
+      </div>
+    </body>
+    </html>
+  `;
+
+  const win = window.open('', '_blank');
+  if (win) {
+    win.document.write(html);
+    win.document.close();
+  }
+}
+
 export interface MovementReportData {
   notice: MovementNotice;
 }

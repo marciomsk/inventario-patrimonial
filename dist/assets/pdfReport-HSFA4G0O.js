@@ -420,7 +420,118 @@ import{n as e}from"./format-CSwli7YR.js";function t(t){let{room:n,assets:r,state
       </div>
     </body>
     </html>
-  `,d=window.open(``,`_blank`);d&&(d.document.write(u),d.document.close())}async function a(e){let{notice:t}=e,n=``;try{let e=typeof window<`u`?window.location.origin:``,t=await fetch(`${e}/logo-dores.png`);if(t.ok){let e=await t.blob();n=await new Promise(t=>{let n=new FileReader;n.onloadend=()=>t(n.result),n.readAsDataURL(e)})}}catch{}let r=t.tipoMovimentacao,i=r===`AQUISICAO`,a=r===`TRANSFERENCIA`,o=r===`REMESSA_CONSERTO`,s=r===`BAIXA`,c=e=>e?`[ X ]`:`[ &nbsp; ]`,l=t.salaOrigem;if(!l){let e=new Set(t.itens.map(e=>e.salaOrigem).filter(Boolean));l=e.size===1?[...e][0]:e.size>1?`Diversas / Múltiplos setores`:`Setor de Patrimônio`}let u=`
+  `,d=window.open(``,`_blank`);d&&(d.document.write(u),d.document.close())}async function a(t,n,r){let i=``;try{let e=typeof window<`u`?window.location.origin:``,t=await fetch(`${e}/logo-dores.png`);if(t.ok){let e=await t.blob();i=await new Promise(t=>{let n=new FileReader;n.onloadend=()=>t(n.result),n.readAsDataURL(e)})}}catch{}let a=e(new Date().toISOString()),o=t.reduce((e,t)=>e+t.valorOrcado,0),s={EM_APROVACAO:`Em Aprovação`,APROVADO_CONSERTO:`Em Conserto (Aprovado)`,APROVADO_TROCA:`Aprovado Troca`,CONCLUIDO:`Concluído`,REPROVADO:`Reprovado`},c=`
+    <!DOCTYPE html>
+    <html lang="pt-BR">
+    <head>
+      <meta charset="UTF-8">
+      <title>${n}</title>
+      <style>
+        * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+        @page { size: A4 portrait; margin: 0; }
+        body { font-family: Arial, Helvetica, sans-serif; color: #000; margin: 0; padding: 0; background-color: #fff; width: 210mm; font-size: 10.5px; }
+        .print-page {
+          width: 210mm;
+          min-height: 296mm;
+          box-sizing: border-box;
+          padding: 10mm 12mm;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+        }
+        header { border-bottom: 2px solid #000; padding-bottom: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .logo-title { display: flex; align-items: center; gap: 12px; }
+        .logo-title img { height: 50px; width: auto; object-fit: contain; }
+        h1 { font-size: 15px; font-weight: bold; color: #000; margin: 0; text-transform: uppercase; }
+        .subtitle { font-size: 13px; font-weight: bold; color: #000; text-align: center; margin-bottom: 8px; text-transform: uppercase; background: #e5e7eb; padding: 5px; border: 1px solid #000; }
+        .meta { font-size: 11px; font-weight: bold; color: #333; text-align: right; margin-bottom: 6px; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        th, td { border: 1px solid #000; padding: 4px 6px; text-align: left; font-size: 9.5px; line-height: 1.15; }
+        th { background-color: #e5e7eb; color: #000; font-weight: bold; text-transform: uppercase; }
+        .total-row td { font-weight: bold; background-color: #f3f4f6; }
+        .signatures { margin-top: 30px; display: flex; justify-content: space-between; page-break-inside: avoid; }
+        .sig-box { width: 46%; border-top: 1px solid #000; text-align: center; padding-top: 6px; font-size: 11px; font-weight: bold; color: #000; }
+        @media print {
+          body { padding: 0; background: #fff; }
+          button { display: none !important; }
+        }
+      </style>
+    </head>
+    <body>
+      <div style="text-align: right; margin-bottom: 8px;">
+        <button onclick="window.print()" style="background: #0f5132; color: white; border: none; padding: 8px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">Imprimir / Salvar PDF</button>
+      </div>
+
+      <div class="print-page">
+        <div>
+          <header>
+            <div class="logo-title">
+              ${i?`<img src="${i}" alt="Clube Dores">`:``}
+              <div>
+                <h1>CLUBE RECREATIVO DORES</h1>
+                <div style="font-size: 11px; font-weight: bold;">CONTROLE DE PATRIMÔNIO</div>
+              </div>
+            </div>
+            <div class="meta">Gerado em: ${a}</div>
+          </header>
+
+          <div class="subtitle">${n}</div>
+
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 13%;">Documento</th>
+                <th style="width: 9%;">Data</th>
+                <th style="width: 11%;">Plaqueta</th>
+                <th style="width: 22%;">Equipamento</th>
+                <th style="width: 14%;">Fornecedor</th>
+                <th style="width: 16%;">Serviço / Motivo</th>
+                <th style="width: 9%; text-align: right;">Valor Orçado</th>
+                <th style="width: 6%;">Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${t.length===0?`
+                <tr>
+                  <td colspan="8" style="text-align: center; padding: 12px;">Nenhum registro encontrado para o filtro selecionado.</td>
+                </tr>
+              `:t.map(e=>{let t=r.get(e.assetId??``)?.descricao||`Equipamento externo`,n=e.dataSolicitacao?e.dataSolicitacao.substring(0,10).split(`-`).reverse().join(`/`):`—`,i=s[e.status]||e.status;return`
+                  <tr>
+                    <td><strong>${e.numeroDocumento}</strong></td>
+                    <td>${n}</td>
+                    <td style="font-family: monospace; font-weight: bold;">${e.plaqueta}</td>
+                    <td>${t}</td>
+                    <td>${e.fornecedor}</td>
+                    <td>${e.manutencaoProposta}</td>
+                    <td style="text-align: right; white-space: nowrap;">R$ ${e.valorOrcado.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</td>
+                    <td>${i}</td>
+                  </tr>
+                `}).join(``)}
+            </tbody>
+            ${t.length>0?`
+            <tfoot>
+              <tr class="total-row">
+                <td colspan="6" style="text-align: right;">TOTAL (${t.length} itens):</td>
+                <td style="text-align: right; white-space: nowrap;">R$ ${o.toLocaleString(`pt-BR`,{minimumFractionDigits:2})}</td>
+                <td></td>
+              </tr>
+            </tfoot>
+            `:``}
+          </table>
+        </div>
+
+        <div class="signatures">
+          <div class="sig-box">
+            Setor de Patrimônio
+          </div>
+          <div class="sig-box">
+            Comissão Administrativa / Diretoria
+          </div>
+        </div>
+      </div>
+    </body>
+    </html>
+  `,l=window.open(``,`_blank`);l&&(l.document.write(c),l.document.close())}async function o(e){let{notice:t}=e,n=``;try{let e=typeof window<`u`?window.location.origin:``,t=await fetch(`${e}/logo-dores.png`);if(t.ok){let e=await t.blob();n=await new Promise(t=>{let n=new FileReader;n.onloadend=()=>t(n.result),n.readAsDataURL(e)})}}catch{}let r=t.tipoMovimentacao,i=r===`AQUISICAO`,a=r===`TRANSFERENCIA`,o=r===`REMESSA_CONSERTO`,s=r===`BAIXA`,c=e=>e?`[ X ]`:`[ &nbsp; ]`,l=t.salaOrigem;if(!l){let e=new Set(t.itens.map(e=>e.salaOrigem).filter(Boolean));l=e.size===1?[...e][0]:e.size>1?`Diversas / Múltiplos setores`:`Setor de Patrimônio`}let u=`
     <!DOCTYPE html>
     <html lang="pt-BR">
     <head>
@@ -594,7 +705,7 @@ import{n as e}from"./format-CSwli7YR.js";function t(t){let{room:n,assets:r,state
       </div>
     </body>
     </html>
-  `,d=window.open(``,`_blank`);d&&(d.document.write(u),d.document.close())}async function o(e){let t=``;try{let e=typeof window<`u`?window.location.origin:``,n=await fetch(`${e}/logo-dores.png`);if(n.ok){let e=await n.blob();t=await new Promise(t=>{let n=new FileReader;n.onloadend=()=>t(n.result),n.readAsDataURL(e)})}}catch{}let n=[...e.itens];for(;n.length<6;)n.push({id:`empty-${n.length}`,descricao:``,quantidade:0,valorUnitario:void 0});let r=e.decisao===`aprovado`,i=e.decisao===`reprovado`,[a,o,s]=e.dataSolicitacao.split(`-`),c=s&&o&&a?`${s}/${o}/${a}`:e.dataSolicitacao,l=`
+  `,d=window.open(``,`_blank`);d&&(d.document.write(u),d.document.close())}async function s(e){let t=``;try{let e=typeof window<`u`?window.location.origin:``,n=await fetch(`${e}/logo-dores.png`);if(n.ok){let e=await n.blob();t=await new Promise(t=>{let n=new FileReader;n.onloadend=()=>t(n.result),n.readAsDataURL(e)})}}catch{}let n=[...e.itens];for(;n.length<6;)n.push({id:`empty-${n.length}`,descricao:``,quantidade:0,valorUnitario:void 0});let r=e.decisao===`aprovado`,i=e.decisao===`reprovado`,[a,o,s]=e.dataSolicitacao.split(`-`),c=s&&o&&a?`${s}/${o}/${a}`:e.dataSolicitacao,l=`
     <!DOCTYPE html>
     <html lang="pt-BR">
     <head>
@@ -732,4 +843,4 @@ import{n as e}from"./format-CSwli7YR.js";function t(t){let{room:n,assets:r,state
       </div>
     </body>
     </html>
-  `,u=window.open(``,`_blank`);u&&(u.document.write(l),u.document.close())}export{n as a,o as i,i as n,t as o,a as r,r as t};
+  `,u=window.open(``,`_blank`);u&&(u.document.write(l),u.document.close())}export{s as a,o as i,a as n,n as o,i as r,t as s,r as t};
