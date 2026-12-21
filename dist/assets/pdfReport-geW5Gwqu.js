@@ -538,14 +538,13 @@ import{n as e}from"./format-CSwli7YR.js";function t(t){let{room:n,assets:r,state
       <meta charset="UTF-8">
       <title>Comunicado de Movimentação de Bens - CMB Nº ${t.numeroCmb}</title>
       <style>
+        * { box-sizing: border-box !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
         @page { size: A4 portrait; margin: 0; }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #14211b; margin: 0; padding: 12mm 10mm; font-size: 12px; }
+        body, .print-page { margin: 0 !important; padding: 12mm 14mm !important; width: 100% !important; max-width: 100% !important; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #14211b; font-size: 12px; }
         .print-page {
-          width: 100%;
           display: flex;
           flex-direction: column;
           box-sizing: border-box;
-          padding: 0;
         }
         header { border-bottom: 2px solid #0f5132; padding-bottom: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
         .logo-title { display: flex; align-items: center; gap: 14px; }
@@ -558,7 +557,7 @@ import{n as e}from"./format-CSwli7YR.js";function t(t){let{room:n,assets:r,state
         .section-title { font-size: 11.5px; font-weight: bold; color: #0f5132; text-transform: uppercase; margin-bottom: 4px; border-bottom: 1px solid #eef3ef; padding-bottom: 2px; }
         .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 11px; }
         .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 11px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 6px; margin-bottom: 6px; page-break-inside: auto; }
+        table { width: 100% !important; border-collapse: collapse !important; table-layout: auto !important; margin-top: 6px; margin-bottom: 6px; page-break-inside: auto; }
         thead { display: table-header-group; }
         tr { page-break-inside: avoid; break-inside: avoid; }
         th, td { border: 1px solid #cdd9d2; padding: 4px 6px; text-align: left; font-size: 10.5px; }
