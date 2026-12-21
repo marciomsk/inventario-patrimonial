@@ -538,17 +538,14 @@ import{n as e}from"./format-CSwli7YR.js";function t(t){let{room:n,assets:r,state
       <meta charset="UTF-8">
       <title>Comunicado de Movimentação de Bens - CMB Nº ${t.numeroCmb}</title>
       <style>
-        @page { size: A4; margin: 8mm 10mm; }
+        @page { size: A4 portrait; margin: 12mm 10mm; }
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #14211b; margin: 0; padding: 0; font-size: 12px; }
         .print-page {
-          height: 274mm;
-          max-height: 274mm;
+          width: 100%;
           display: flex;
           flex-direction: column;
-          justify-content: space-between;
           box-sizing: border-box;
-          overflow: hidden;
-          padding: 8px 12px;
+          padding: 0;
         }
         header { border-bottom: 2px solid #0f5132; padding-bottom: 6px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
         .logo-title { display: flex; align-items: center; gap: 14px; }
@@ -557,16 +554,26 @@ import{n as e}from"./format-CSwli7YR.js";function t(t){let{room:n,assets:r,state
         .cmb-number { font-size: 16px; font-weight: bold; color: #9b1c1c; border: 2px solid #9b1c1c; padding: 4px 12px; border-radius: 6px; }
         .subtitle { font-size: 14px; font-weight: bold; color: #33443b; text-align: center; margin-bottom: 10px; background: #eef3ef; padding: 4px; }
         .meta-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 10px; font-size: 11.5px; background: #f7faf8; padding: 8px; border-radius: 6px; border: 1px solid #e0e8e3; }
-        .section-box { border: 1px solid #cdd9d2; padding: 6px 10px; margin-bottom: 8px; border-radius: 6px; background: #fcfdfc; }
+        .section-box { border: 1px solid #cdd9d2; padding: 6px 10px; margin-bottom: 8px; border-radius: 6px; background: #fcfdfc; page-break-inside: avoid; break-inside: avoid; }
         .section-title { font-size: 11.5px; font-weight: bold; color: #0f5132; text-transform: uppercase; margin-bottom: 4px; border-bottom: 1px solid #eef3ef; padding-bottom: 2px; }
         .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 11px; }
         .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; font-size: 11px; }
-        table { width: 100%; border-collapse: collapse; margin-top: 6px; margin-bottom: 6px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 6px; margin-bottom: 6px; page-break-inside: auto; }
+        thead { display: table-header-group; }
+        tr { page-break-inside: avoid; break-inside: avoid; }
         th, td { border: 1px solid #cdd9d2; padding: 4px 6px; text-align: left; font-size: 10.5px; }
         th { background: #eef3ef; color: #0f5132; text-transform: uppercase; }
-        .signatures { margin-top: auto; padding-top: 20px; display: flex; justify-content: space-between; page-break-inside: avoid; }
+        .signatures { margin-top: 30px; display: flex; justify-content: space-between; page-break-inside: avoid; break-inside: avoid; }
         .sig-box { width: 48%; border-top: 1px solid #33443b; text-align: center; padding-top: 6px; font-size: 11px; }
         @media print {
+          html, body, #root, .print-page {
+            height: auto !important;
+            min-height: 0 !important;
+            max-height: none !important;
+            overflow: visible !important;
+            position: static !important;
+            display: block !important;
+          }
           body { padding: 0; }
           button { display: none !important; }
         }
