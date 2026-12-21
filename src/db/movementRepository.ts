@@ -154,7 +154,7 @@ export async function createMovement(input: MovementNoticeInput): Promise<Moveme
 }
 
 export async function updateMovement(id: string, input: MovementNoticeInput): Promise<MovementNotice> {
-  return db.transaction('rw', db.movementNotices, async () => {
+  return db.transaction('rw', db.movementNotices, db.assets, db.rooms, async () => {
     const existing = await db.movementNotices.get(id);
     if (!existing) throw new Error('Comunicado (CMB) não encontrado.');
     const now = nowIso();
