@@ -913,8 +913,8 @@ export async function generateMovementPdfReport(data: MovementReportData) {
       <meta charset="UTF-8">
       <title>Comunicado de Movimentação de Bens - CMB Nº ${notice.numeroCmb}</title>
       <style>
-        @page { size: A4 portrait; margin: 12mm 10mm; }
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #14211b; margin: 0; padding: 0; font-size: 12px; }
+        @page { size: A4 portrait; margin: 0; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; color: #14211b; margin: 0; padding: 12mm 10mm; font-size: 12px; }
         .print-page {
           width: 100%;
           display: flex;
@@ -939,7 +939,7 @@ export async function generateMovementPdfReport(data: MovementReportData) {
         th, td { border: 1px solid #cdd9d2; padding: 4px 6px; text-align: left; font-size: 10.5px; }
         th { background: #eef3ef; color: #0f5132; text-transform: uppercase; }
         .signatures { margin-top: 30px; display: flex; justify-content: space-between; page-break-inside: avoid; break-inside: avoid; }
-        .sig-box { width: 48%; border-top: 1px solid #33443b; text-align: center; padding-top: 6px; font-size: 11px; }
+        .sig-box { width: 31%; border-top: 1px solid #33443b; text-align: center; padding-top: 6px; font-size: 11px; }
         @media print {
           html, body, #root, .print-page {
             height: auto !important;
@@ -1035,7 +1035,7 @@ export async function generateMovementPdfReport(data: MovementReportData) {
           ` : ''}
 
           <!-- Tabela de Bens -->
-          <div class="section-box" style="margin-top: 6px;">
+          <div class="section-box" style="margin-top: 6px; break-inside: auto; page-break-inside: auto;">
             <div class="section-title">2. Relação de Bens Movimentados</div>
             <table>
               <thead>
@@ -1064,6 +1064,7 @@ export async function generateMovementPdfReport(data: MovementReportData) {
           </div>
 
           <!-- Informações Fiscais -->
+          ${(isBaixa && (!notice.naturezaOperacao && !notice.cfop && !notice.valorTotal)) ? '' : `
           <div class="section-box">
             <div class="section-title">3. Informações Fiscais (Opcional)</div>
             <div class="grid-3">
@@ -1072,12 +1073,17 @@ export async function generateMovementPdfReport(data: MovementReportData) {
               <div><strong>Valor Total:</strong> ${notice.valorTotal ? `R$ ${notice.valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}` : '—'}</div>
             </div>
           </div>
+          `}
         </div>
 
         <div class="signatures">
           <div class="sig-box">
-            Cedente / Receptor do Bem<br>
-            <strong>${notice.cedenteNome || 'Emitente'} / ${notice.receptorNome || 'Recebedor'}</strong>
+            Cedente / Emitente<br>
+            <strong>${notice.cedenteNome || 'Emitente'}</strong>
+          </div>
+          <div class="sig-box">
+            Receptor / Recebedor<br>
+            <strong>${notice.receptorNome || 'Recebedor'}</strong>
           </div>
           <div class="sig-box">
             Autorizado por (Patrimônio / Diretoria)<br>
