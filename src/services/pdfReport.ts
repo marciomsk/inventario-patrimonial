@@ -1210,6 +1210,11 @@ export async function generateDonationPdfReport(donation: DonationNotice) {
   }
 
   const isInternal = donation.tipoDoacao === 'INTERNA';
+  const hasBeneficiary = !isInternal && donation.beneficiarioNome && donation.beneficiarioNome.trim() && donation.beneficiarioNome.trim().toLowerCase() !== donation.declarantesNome.trim().toLowerCase();
+
+  const legalText = isInternal || !hasBeneficiary
+    ? `Eu, <strong>${donation.declarantesNome || '—'}</strong>, portador(a) do CPF: <strong>${donation.declaranteCpf || '—'}</strong> e Código/Matrícula: <strong>${donation.declaranteCodigo || '—'}</strong>, declaro para os devidos fins de direito e controle patrimonial ter recebido em doação do <strong>Clube Recreativo Dores</strong> os bens abaixo descritos, assumindo a inteira responsabilidade pela guarda, conservação e destinação dos itens relacionados.`
+    : `Eu, <strong>${donation.declarantesNome || '—'}</strong>, portador(a) do CPF: <strong>${donation.declaranteCpf || '—'}</strong> e Código/Matrícula: <strong>${donation.declaranteCodigo || '—'}</strong>, declaro para os devidos fins de direito e controle patrimonial ter recebido os bens abaixo descritos, doados pelo <strong>Clube Recreativo Dores</strong> para o(a) beneficiário(a) <strong>${donation.beneficiarioNome}</strong> (CNPJ/CPF: ${donation.beneficiarioCnpjCpf || '—'}), assumindo a inteira responsabilidade pela guarda, conservação e destinação dos itens relacionados.`;
 
   const html = `
     <!DOCTYPE html>
@@ -1279,7 +1284,7 @@ export async function generateDonationPdfReport(donation: DonationNotice) {
           </div>
 
           <div class="legal-text">
-            Eu, <strong>${donation.declarantesNome || '—'}</strong>, portador(a) do CPF: <strong>${donation.declaranteCpf || '—'}</strong> e Código/Matrícula: <strong>${donation.declaranteCodigo || '—'}</strong>, declaro para os devidos fins de direito e controle patrimonial ter recebido os bens abaixo descritos, doados pelo <strong>Clube Recreativo Dores</strong> para o(a) beneficiário(a) <strong>${donation.beneficiarioNome || '—'}</strong> (CNPJ/CPF: ${donation.beneficiarioCnpjCpf || '—'}), assumindo a inteira responsabilidade pela guarda, conservação e destinação dos itens relacionados.
+            ${legalText}
           </div>
 
           <div class="section-title">RELAÇÃO DE BENS DOADOS</div>

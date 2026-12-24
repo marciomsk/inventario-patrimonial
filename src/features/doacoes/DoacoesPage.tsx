@@ -126,7 +126,7 @@ export function DoacoesPage() {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!beneficiarioNome.trim()) {
+    if (tipoDoacao === 'EXTERNA' && !beneficiarioNome.trim()) {
       push('Informe o nome do beneficiário.', 'error');
       return;
     }
@@ -141,8 +141,8 @@ export function DoacoesPage() {
         declarantesNome,
         declaranteCpf,
         declaranteCodigo,
-        beneficiarioNome,
-        beneficiarioCnpjCpf,
+        beneficiarioNome: tipoDoacao === 'INTERNA' ? declarantesNome : beneficiarioNome,
+        beneficiarioCnpjCpf: tipoDoacao === 'INTERNA' ? declaranteCpf : beneficiarioCnpjCpf,
         itens,
         dataEmissao,
         patrimonio: { nome: patrNome, cargo: patrCargo },
@@ -318,29 +318,35 @@ export function DoacoesPage() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 10 }}>
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: 4 }}>Nome do Beneficiário</label>
-              <input
-                type="text"
-                className="input"
-                placeholder="Nome completo ou entidade beneficiada"
-                value={beneficiarioNome}
-                onChange={(e) => setBeneficiarioNome(e.target.value)}
-                required
-              />
+          {tipoDoacao === 'EXTERNA' ? (
+            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 10 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: 4 }}>Nome do Beneficiário</label>
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="Nome completo ou entidade beneficiada"
+                  value={beneficiarioNome}
+                  onChange={(e) => setBeneficiarioNome(e.target.value)}
+                  required
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: 4 }}>CNPJ / CPF do Beneficiário</label>
+                <input
+                  type="text"
+                  className="input"
+                  placeholder="CPF/CNPJ"
+                  value={beneficiarioCnpjCpf}
+                  onChange={(e) => setBeneficiarioCnpjCpf(e.target.value)}
+                />
+              </div>
             </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: 4 }}>CNPJ / CPF do Beneficiário</label>
-              <input
-                type="text"
-                className="input"
-                placeholder="CPF/CNPJ"
-                value={beneficiarioCnpjCpf}
-                onChange={(e) => setBeneficiarioCnpjCpf(e.target.value)}
-              />
+          ) : (
+            <div style={{ fontSize: '12px', color: '#475569', background: '#f1f5f9', padding: '8px 12px', borderRadius: 6 }}>
+              <em>* Na doação interna, o próprio declarante é o beneficiário.</em>
             </div>
-          </div>
+          )}
 
           <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: 12 }}>
             <label style={{ display: 'block', fontWeight: 600, marginBottom: 8, fontSize: '13px' }}>Bens Doados</label>

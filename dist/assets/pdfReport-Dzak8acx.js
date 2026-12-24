@@ -785,7 +785,7 @@ import{n as e}from"./format-CPM7wwbh.js";function t(t){let{room:n,assets:r,state
       </div>
     </body>
     </html>
-  `,o=window.open(``,`_blank`);o&&(o.document.write(a),o.document.close())}async function c(e){let t=``;try{let e=typeof window<`u`?window.location.origin:``,n=await fetch(`${e}/logo-dores.png`);if(n.ok){let e=await n.blob();t=await new Promise(t=>{let n=new FileReader;n.onloadend=()=>t(n.result),n.readAsDataURL(e)})}}catch{}let n=e.tipoDoacao===`INTERNA`,r=`
+  `,o=window.open(``,`_blank`);o&&(o.document.write(a),o.document.close())}async function c(e){let t=``;try{let e=typeof window<`u`?window.location.origin:``,n=await fetch(`${e}/logo-dores.png`);if(n.ok){let e=await n.blob();t=await new Promise(t=>{let n=new FileReader;n.onloadend=()=>t(n.result),n.readAsDataURL(e)})}}catch{}let n=e.tipoDoacao===`INTERNA`,r=!n&&e.beneficiarioNome&&e.beneficiarioNome.trim()&&e.beneficiarioNome.trim().toLowerCase()!==e.declarantesNome.trim().toLowerCase(),i=n||!r?`Eu, <strong>${e.declarantesNome||`—`}</strong>, portador(a) do CPF: <strong>${e.declaranteCpf||`—`}</strong> e Código/Matrícula: <strong>${e.declaranteCodigo||`—`}</strong>, declaro para os devidos fins de direito e controle patrimonial ter recebido em doação do <strong>Clube Recreativo Dores</strong> os bens abaixo descritos, assumindo a inteira responsabilidade pela guarda, conservação e destinação dos itens relacionados.`:`Eu, <strong>${e.declarantesNome||`—`}</strong>, portador(a) do CPF: <strong>${e.declaranteCpf||`—`}</strong> e Código/Matrícula: <strong>${e.declaranteCodigo||`—`}</strong>, declaro para os devidos fins de direito e controle patrimonial ter recebido os bens abaixo descritos, doados pelo <strong>Clube Recreativo Dores</strong> para o(a) beneficiário(a) <strong>${e.beneficiarioNome}</strong> (CNPJ/CPF: ${e.beneficiarioCnpjCpf||`—`}), assumindo a inteira responsabilidade pela guarda, conservação e destinação dos itens relacionados.`,a=`
     <!DOCTYPE html>
     <html lang="pt-BR">
     <head>
@@ -853,7 +853,7 @@ import{n as e}from"./format-CPM7wwbh.js";function t(t){let{room:n,assets:r,state
           </div>
 
           <div class="legal-text">
-            Eu, <strong>${e.declarantesNome||`—`}</strong>, portador(a) do CPF: <strong>${e.declaranteCpf||`—`}</strong> e Código/Matrícula: <strong>${e.declaranteCodigo||`—`}</strong>, declaro para os devidos fins de direito e controle patrimonial ter recebido os bens abaixo descritos, doados pelo <strong>Clube Recreativo Dores</strong> para o(a) beneficiário(a) <strong>${e.beneficiarioNome||`—`}</strong> (CNPJ/CPF: ${e.beneficiarioCnpjCpf||`—`}), assumindo a inteira responsabilidade pela guarda, conservação e destinação dos itens relacionados.
+            ${i}
           </div>
 
           <div class="section-title">RELAÇÃO DE BENS DOADOS</div>
@@ -901,4 +901,4 @@ import{n as e}from"./format-CPM7wwbh.js";function t(t){let{room:n,assets:r,state
       </div>
     </body>
     </html>
-  `,i=window.open(``,`_blank`);i&&(i.document.write(r),i.document.close())}export{o as a,t as c,i,r as n,s as o,a as r,n as s,c as t};
+  `,o=window.open(``,`_blank`);o&&(o.document.write(a),o.document.close())}export{o as a,t as c,i,r as n,s as o,a as r,n as s,c as t};
