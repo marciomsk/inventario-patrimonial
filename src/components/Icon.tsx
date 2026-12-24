@@ -33,7 +33,8 @@ export type IconName =
   | 'trash'
   | 'play'
   | 'filter'
-  | 'save';
+  | 'save'
+  | 'gift';
 
 const paths: Record<IconName, ReactNode> = {
   dashboard: (
@@ -174,6 +175,15 @@ const paths: Record<IconName, ReactNode> = {
     <>
       <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2Z" />
       <path d="M17 21v-8H7v8M7 3v5h8" />
+    </>
+  ),
+  gift: (
+    <>
+      <polyline points="20 12 20 22 4 22 4 12" />
+      <rect x="2" y="7" width="20" height="5" />
+      <line x1="12" y1="22" x2="12" y2="7" />
+      <path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" />
+      <path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" />
     </>
   ),
 };

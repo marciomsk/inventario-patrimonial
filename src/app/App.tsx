@@ -40,6 +40,9 @@ const MaintenancePage = lazy(() =>
 const MovementPage = lazy(() =>
   import('../features/movement/MovementPage').then((module) => ({ default: module.MovementPage })),
 );
+const DoacoesPage = lazy(() =>
+  import('../features/doacoes/DoacoesPage').then((module) => ({ default: module.DoacoesPage })),
+);
 const PurchaseRequestPage = lazy(() =>
   import('../features/purchase/PurchaseRequestPage').then((module) => ({ default: module.PurchaseRequestPage })),
 );
@@ -70,6 +73,7 @@ export function App() {
                 <Route path="manutencao" element={<MaintenancePage />} />
                 <Route path="compras" element={<PurchaseRequestPage />} />
                 <Route path="movimentacao" element={<MovementPage />} />
+                <Route path="doacoes" element={<DoacoesPage />} />
                 <Route path="importar" element={<ImportPage />} />
                 <Route path="exportar" element={<ExportPage />} />
                 <Route path="configuracoes" element={<SettingsPage />} />

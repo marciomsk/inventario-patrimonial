@@ -29,6 +29,7 @@ const groups: Array<{ title: string; items: NavItem[] }> = [
       { to: '/manutencao', label: 'Manutenção', icon: 'refresh' },
       { to: '/compras', label: 'Compras / Orçamentos', icon: 'clipboard' },
       { to: '/movimentacao', label: 'Movimentação (CMB)', icon: 'refresh' },
+      { to: '/doacoes', label: 'Doações', icon: 'gift' },
     ],
   },
   {
@@ -52,6 +53,7 @@ const titles: Record<string, string> = {
   '/manutencao': 'Manutenção',
   '/compras': 'Solicitação de Compra',
   '/movimentacao': 'Movimentação (CMB)',
+  '/doacoes': 'Declaração de Doação',
   '/importar': 'Importar dados',
   '/exportar': 'Exportar',
   '/configuracoes': 'Configurações',

@@ -15,6 +15,7 @@ import type {
   SyncQueueItem,
   TransferRequest,
 } from '../domain/types';
+import type { DonationNotice } from '../domain/donation';
 
 export class InventarioDatabase extends Dexie {
   assets!: Table<Asset, string>;
@@ -28,6 +29,7 @@ export class InventarioDatabase extends Dexie {
   maintenances!: Table<Maintenance, string>;
   movementNotices!: Table<MovementNotice, string>;
   purchaseRequests!: Table<PurchaseRequest, string>;
+  donations!: Table<DonationNotice, string>;
 
   constructor(name = 'inventario-patrimonial') {
     super(name);
@@ -188,6 +190,7 @@ export class InventarioDatabase extends Dexie {
       maintenances: 'id, assetId, plaqueta, status, dataSolicitacao, numeroDocumento',
       movementNotices: 'id, numeroCmb, tipoMovimentacao, dataEmissao',
       purchaseRequests: 'id, numeroDocumento, dataSolicitacao, fornecedor, filial, decisao',
+      donations: 'id, tipoDoacao, dataEmissao, declarantesNome',
     });
   }
 }
