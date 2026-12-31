@@ -14,7 +14,10 @@ export interface SyncResult {
 function toSnakeCase(obj: Record<string, any>): Record<string, any> {
   const result: Record<string, any> = {};
   for (const key of Object.keys(obj)) {
-    const snakeKey = key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+    // Evita conversões erradas em chaves compostas ou já em snake_case
+    const snakeKey = key
+      .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+      .toLowerCase();
     result[snakeKey] = obj[key];
   }
   return result;
@@ -221,6 +224,7 @@ export async function uploadInitialDatasetToSupabase(onProgress?: (msg: string) 
     onProgress?.(`Lendo ${ent.name} locais...`);
     const records = await ent.table.toArray();
     results[ent.supabaseTable] = records.length;
+    onProgress?.(`Contagem ${ent.name}: ${records.length} registros encontrados.`);
 
     if (records.length === 0) {
       continue;
@@ -241,7 +245,13 @@ export async function uploadInitialDatasetToSupabase(onProgress?: (msg: string) 
       
       const { error } = await client.from(ent.supabaseTable).upsert(mappedChunk);
       if (error) {
-        throw new Error(`Erro ao enviar lote de ${ent.name} para o Supabase: ${error.message || JSON.stringify(error)}`);
+        console.error(`[Supabase Error] Tabela ${ent.supabaseTable}:`, {
+          message: error.message,
+          details: error.details,
+          hint: error.hint,
+          code: error.code,
+        });
+        throw new Error(`Erro ao enviar lote de ${ent.name} (${ent.supabaseTable}): ${error.message || ''} | Detalhes: ${error.details || ''} | Hint: ${error.hint || ''}`);
       }
       sent += chunk.length;
     }
