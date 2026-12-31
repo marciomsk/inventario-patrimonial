@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { PageHeader } from '../../components/PageHeader';
 import { Badge, Card, CardHeader, EmptyState } from '../../components/Card';
@@ -8,6 +8,7 @@ import { useApp } from '../../app/AppContext';
 import { useToast } from '../../app/ToastContext';
 import { useInventoryData } from '../../hooks/useInventoryData';
 import { formatDateTime, formatNumber } from '../../domain/format';
+import { roomLabel } from '../../domain/plaqueta';
 import { ensureRoom } from '../../db/roomRepository';
 import {
   closeActiveSession,
@@ -17,18 +18,29 @@ import {
   startSession,
 } from '../../db/settingsRepository';
 import { clearAllData, downloadBackup } from '../../services/backup';
+import {
+  synchronizeWithSupabase,
+  getLastSyncTimestamp,
+  getPendingSyncCount,
+} from '../../services/syncService';
+import { isSupabaseConfigured } from '../../services/supabaseClient';
 import type { Room, ScannerSettings } from '../../domain/types';
 
 export function SettingsPage() {
-  const { settings, session } = useApp();
+  const { settings, session, online } = useApp();
   const { assets, roomList } = useInventoryData();
   const { push } = useToast();
   const sessions = useLiveQuery(() => listSessions(), []);
+  const pendingCount = useLiveQuery(() => getPendingSyncCount(), []) ?? 0;
+  const lastSync = useLiveQuery(() => getLastSyncTimestamp(), []) ?? null;
 
   const [newSessionName, setNewSessionName] = useState('');
   const [startOpen, setStartOpen] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
   const [clearConfirm, setClearConfirm] = useState('');
+  const [syncing, setSyncing] = useState(false);
+
+  const supabaseActive = isSupabaseConfigured();
 
   if (!settings) {
     return (
@@ -39,15 +51,85 @@ export function SettingsPage() {
     );
   }
 
+  const handleSync = async () => {
+    setSyncing(true);
+    try {
+      const res = await synchronizeWithSupabase();
+      if (res.success) {
+        push(res.message, 'success');
+      } else {
+        push(res.message, 'error');
+      }
+    } catch (err: any) {
+      push(err?.message || 'Erro ao sincronizar com Supabase', 'error');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
   return (
     <div className="page">
       <PageHeader
         eyebrow="Aplicativo"
         title="Configurações"
-        subtitle="Sala atual, leitor, sessões e dados locais deste dispositivo."
+        subtitle="Sala atual, leitor, sincronização Supabase e dados locais."
       />
 
       <div className="settings-grid">
+        {/* Cartão de Sincronização Supabase */}
+        <Card>
+          <CardHeader
+            title="Sincronização Supabase (Offline-First)"
+            subtitle={supabaseActive ? 'Configurado' : 'Modo local (Supabase não configurado)'}
+            icon="refresh"
+          />
+          <div className="form-stack">
+            <dl className="kv kv--compact">
+              <div>
+                <dt>Status da Conexão</dt>
+                <dd>
+                  <Badge tone={online ? 'success' : 'neutral'}>
+                    {online ? 'Online' : 'Offline'}
+                  </Badge>
+                </dd>
+              </div>
+              <div>
+                <dt>Supabase URL</dt>
+                <dd className="mono">
+                  {supabaseActive ? 'Configurado via .env' : 'Não definido (VITE_SUPABASE_URL)'}
+                </dd>
+              </div>
+              <div>
+                <dt>Itens pendentes de sync</dt>
+                <dd>
+                  <Badge tone={pendingCount > 0 ? 'warning' : 'success'}>
+                    {pendingCount} {pendingCount === 1 ? 'item pendente' : 'itens pendentes'}
+                  </Badge>
+                </dd>
+              </div>
+              <div>
+                <dt>Última sincronização</dt>
+                <dd>{lastSync ? formatDateTime(lastSync) : 'Nunca'}</dd>
+              </div>
+            </dl>
+
+            <Button
+              variant="primary"
+              icon="refresh"
+              disabled={syncing || !supabaseActive}
+              onClick={handleSync}
+            >
+              {syncing ? 'Sincronizando...' : 'Sincronizar agora'}
+            </Button>
+
+            {!supabaseActive && (
+              <p className="card__note" style={{ color: 'var(--text-warning, #b45309)' }}>
+                Para ativar a sincronização em nuvem, configure as variáveis <code>VITE_SUPABASE_URL</code> e <code>VITE_SUPABASE_ANON_KEY</code> no arquivo <code>.env</code>.
+              </p>
+            )}
+          </div>
+        </Card>
+
         <SalaSettingsCard initial={settings.salaAtual} rooms={roomList} />
 
         <ScannerSettingsCard initial={settings.scanner} />
@@ -313,7 +395,6 @@ function SalaSettingsCard({ initial, rooms }: { initial: string; rooms: Room[] }
     });
   }, [rooms, normalizedQuery]);
 
-  // Check if current query exactly matches any existing room label
   const exactMatch = rooms.find((r) => r.label.toLowerCase() === query.trim().toLowerCase());
 
   return (
@@ -399,18 +480,14 @@ function SalaSettingsCard({ initial, rooms }: { initial: string; rooms: Room[] }
               setSelectedRoomId(room.id);
               push('Sala atual salva.', 'success');
             } catch (error) {
-              push(error instanceof Error ? error.message : 'Falha ao salvar a sala.', 'error');
+              push(error instanceof Error ? error.message : 'Falha ao salvar sala atual.', 'error');
             } finally {
               setSaving(false);
             }
           }}
         >
-          Salvar sala
+          Salvar sala atual
         </Button>
-        <p className="card__note">
-          A sala atual aparece no topo de todas as telas. Sem ela, a leitura é bloqueada para não
-          registrar divergências falsas. Utilize a busca acima para selecionar uma sala existente ou crie uma nova explicitamente.
-        </p>
       </div>
     </Card>
   );
@@ -418,73 +495,56 @@ function SalaSettingsCard({ initial, rooms }: { initial: string; rooms: Room[] }
 
 function ScannerSettingsCard({ initial }: { initial: ScannerSettings }) {
   const { push } = useToast();
-  const [scanner, setScanner] = useState<ScannerSettings>(initial);
+  const [sufixo, setSufixo] = useState(initial.sufixo);
+  const [beep, setBeep] = useState(initial.beep);
+  const [focoAutomatico, setFocoAutomatico] = useState(initial.focoAutomatico);
+  const [saving, setSaving] = useState(false);
 
   return (
     <Card>
-      <CardHeader title="Leitor" subtitle="Comportamento do campo de leitura" icon="scan" />
+      <CardHeader title="Leitor Netum / Scanner" subtitle="Comportamento do teclado HID" icon="scan" />
       <div className="form-stack">
-        <div className="field-row">
-          <label className="field">
-            <span>Tecla de confirmação</span>
-            <select
-              value={scanner.sufixo}
-              onChange={(event) =>
-                setScanner({ ...scanner, sufixo: event.target.value as ScannerSettings['sufixo'] })
-              }
-            >
-              <option value="Enter">Enter</option>
-              <option value="Tab">Tab</option>
-            </select>
-          </label>
-          <label className="field">
-            <span>Debounce (ms)</span>
-            <input
-              type="number"
-              min={0}
-              max={2000}
-              value={scanner.debounceMs}
-              onChange={(event) =>
-                setScanner({ ...scanner, debounceMs: Number(event.target.value) })
-              }
-            />
-          </label>
-        </div>
         <label className="field">
-          <span>Janela de repetição (ms)</span>
-          <input
-            type="number"
-            min={0}
-            max={10000}
-            step={100}
-            value={scanner.janelaRepeticaoMs}
-            onChange={(event) =>
-              setScanner({ ...scanner, janelaRepeticaoMs: Number(event.target.value) })
-            }
-          />
+          <span>Sufixo de término</span>
+          <select
+            value={sufixo}
+            onChange={(event) => setSufixo(event.target.value as 'enter' | 'tab' | 'nenhum')}
+          >
+            <option value="enter">Enter (padrão)</option>
+            <option value="tab">Tab</option>
+            <option value="nenhum">Nenhum</option>
+          </select>
         </label>
-        <label className="check">
+        <label className="checkbox">
           <input
             type="checkbox"
-            checked={scanner.som}
-            onChange={(event) => setScanner({ ...scanner, som: event.target.checked })}
+            checked={beep}
+            onChange={(event) => setBeep(event.target.checked)}
           />
-          <span>Som ao registrar leitura</span>
+          <span>Emitir bipe sonoro ao ler</span>
         </label>
-        <label className="check">
+        <label className="checkbox">
           <input
             type="checkbox"
-            checked={scanner.focoAutomatico}
-            onChange={(event) => setScanner({ ...scanner, focoAutomatico: event.target.checked })}
+            checked={focoAutomatico}
+            onChange={(event) => setFocoAutomatico(event.target.checked)}
           />
-          <span>Manter foco automático no campo de leitura</span>
+          <span>Garantir foco automático no campo de leitura</span>
         </label>
         <Button
-          variant="primary"
+          variant="secondary"
           icon="save"
+          disabled={saving}
           onClick={async () => {
-            await saveScannerSettings(scanner);
-            push('Configurações do leitor salvas.', 'success');
+            setSaving(true);
+            try {
+              await saveScannerSettings({ sufixo, beep, focoAutomatico });
+              push('Configurações do leitor salvas.', 'success');
+            } catch (error) {
+              push(error instanceof Error ? error.message : 'Falha ao salvar leitor.', 'error');
+            } finally {
+              setSaving(false);
+            }
           }}
         >
           Salvar leitor

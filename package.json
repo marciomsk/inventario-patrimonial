@@ -15,7 +15,6 @@
     "format": "prettier --write ."
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.48.0",
     "@zxing/library": "^0.21.3",
     "dexie": "^4.0.10",
     "dexie-react-hooks": "^1.1.7",

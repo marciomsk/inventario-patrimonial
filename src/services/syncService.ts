@@ -1,0 +1,200 @@
+import { db } from '../db/database';
+import { getSupabaseClient, isSupabaseConfigured } from './supabaseClient';
+import { nowIso } from '../domain/id';
+
+export interface SyncResult {
+  success: boolean;
+  message: string;
+  pushedCount: number;
+  pulledCount: number;
+  pendingCount: number;
+}
+
+function toSnakeCase(obj: Record<string, any>): Record<string, any> {
+  const result: Record<string, any> = {};
+  for (const key of Object.keys(obj)) {
+    const snakeKey = key.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+    result[snakeKey] = obj[key];
+  }
+  return result;
+}
+
+function toCamelCase(obj: Record<string, any>): Record<string, any> {
+  const result: Record<string, any> = {};
+  for (const key of Object.keys(obj)) {
+    const camelKey = key.replace(/_([a-z])/g, (_, letter) => letter.toUpperCase());
+    result[camelKey] = obj[key];
+  }
+  return result;
+}
+
+export async function getLastSyncTimestamp(): Promise<string | null> {
+  const row = await db.settings.get('lastSyncTimestamp');
+  return (row?.value as string) || null;
+}
+
+export async function setLastSyncTimestamp(iso: string): Promise<void> {
+  await db.settings.put({ key: 'lastSyncTimestamp', value: iso });
+}
+
+export async function getPendingSyncCount(): Promise<number> {
+  const queue = await db.syncQueue.where('status').equals('pendente').toArray();
+  return queue.length;
+}
+
+export async function queueSyncItem(entity: string, entityId: string, action: 'upsert' | 'delete'): Promise<void> {
+  await db.syncQueue.put({
+    id: `${entity}_${entityId}_${Date.now()}`,
+    entity,
+    entityId,
+    action,
+    status: 'pendente',
+    createdAt: nowIso(),
+  });
+}
+
+export async function synchronizeWithSupabase(): Promise<SyncResult> {
+  const configured = isSupabaseConfigured();
+  if (!configured) {
+    const pending = await getPendingSyncCount();
+    return {
+      success: true,
+      message: 'Supabase não configurado. Operando 100% local (offline-first).',
+      pushedCount: 0,
+      pulledCount: 0,
+      pendingCount: pending,
+    };
+  }
+
+  const client = getSupabaseClient();
+  if (!client) {
+    const pending = await getPendingSyncCount();
+    return {
+      success: false,
+      message: 'Não foi possível inicializar o cliente Supabase.',
+      pushedCount: 0,
+      pulledCount: 0,
+      pendingCount: pending,
+    };
+  }
+
+  try {
+    const queueItems = await db.syncQueue.where('status').equals('pendente').toArray();
+    let pushedCount = 0;
+
+    for (const item of queueItems) {
+      const tableMap: Record<string, any> = {
+        assets: db.assets,
+        events: db.events,
+        sessions: db.sessions,
+        rooms: db.rooms,
+        maintenances: db.maintenances,
+        movementNotices: db.movementNotices,
+        purchaseRequests: db.purchaseRequests,
+        donations: db.donations,
+        transferRequests: db.transferRequests,
+        settings: db.settings,
+      };
+
+      const table = tableMap[item.entity];
+      if (!table) continue;
+
+      const record = await table.get(item.entityId);
+      if (!record && item.action === 'upsert') continue;
+
+      const supabaseTableName = getSupabaseTableName(item.entity);
+
+      if (item.action === 'upsert' && record) {
+        const payload = toSnakeCase(record);
+        payload.updated_at = nowIso();
+
+        const { error } = await client.from(supabaseTableName).upsert(payload);
+        if (error) {
+          console.error(`Erro no push de ${item.entity}:`, error);
+          continue;
+        }
+      } else if (item.action === 'delete') {
+        const { error } = await client.from(supabaseTableName).delete().eq('id', item.entityId);
+        if (error) {
+          console.error(`Erro no delete remoto de ${item.entity}:`, error);
+          continue;
+        }
+      }
+
+      await db.syncQueue.update(item.id, { status: 'sincronizado' });
+      pushedCount++;
+    }
+
+    const lastSync = (await getLastSyncTimestamp()) || '1970-01-01T00:00:00.000Z';
+    const nowSync = nowIso();
+    let pulledCount = 0;
+
+    const tablesToPull = [
+      { dexie: db.assets, supabase: 'assets' },
+      { dexie: db.events, supabase: 'inventory_events' },
+      { dexie: db.sessions, supabase: 'inventory_sessions' },
+      { dexie: db.rooms, supabase: 'rooms' },
+      { dexie: db.maintenances, supabase: 'maintenances' },
+      { dexie: db.movementNotices, supabase: 'movement_notices' },
+      { dexie: db.purchaseRequests, supabase: 'purchase_requests' },
+      { dexie: db.donations, supabase: 'donations' },
+      { dexie: db.transferRequests, supabase: 'transfer_requests' },
+    ];
+
+    for (const t of tablesToPull) {
+      const { data, error } = await client
+        .from(t.supabase)
+        .select('*')
+        .gt('updated_at', lastSync);
+
+      if (error) {
+        console.error(`Erro no pull de ${t.supabase}:`, error);
+        continue;
+      }
+
+      if (data && data.length > 0) {
+        for (const row of data) {
+          const camelRecord = toCamelCase(row);
+          await t.dexie.put(camelRecord as any);
+          pulledCount++;
+        }
+      }
+    }
+
+    await setLastSyncTimestamp(nowSync);
+    const pending = await getPendingSyncCount();
+
+    return {
+      success: true,
+      message: `Sincronização concluída com sucesso. Enviados: ${pushedCount}, Recebidos: ${pulledCount}.`,
+      pushedCount,
+      pulledCount,
+      pendingCount: pending,
+    };
+  } catch (err: any) {
+    const pending = await getPendingSyncCount();
+    return {
+      success: false,
+      message: `Erro de conexão / sincronização: ${err?.message || err}`,
+      pushedCount: 0,
+      pulledCount: 0,
+      pendingCount: pending,
+    };
+  }
+}
+
+function getSupabaseTableName(entity: string): string {
+  const map: Record<string, string> = {
+    assets: 'assets',
+    events: 'inventory_events',
+    sessions: 'inventory_sessions',
+    rooms: 'rooms',
+    maintenances: 'maintenances',
+    movementNotices: 'movement_notices',
+    purchaseRequests: 'purchase_requests',
+    donations: 'donations',
+    transferRequests: 'transfer_requests',
+    settings: 'app_settings',
+  };
+  return map[entity] || entity;
+}
