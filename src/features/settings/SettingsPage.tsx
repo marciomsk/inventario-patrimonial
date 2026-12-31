@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { PageHeader } from '../../components/PageHeader';
 import { Badge, Card, CardHeader, EmptyState } from '../../components/Card';
@@ -8,7 +8,6 @@ import { useApp } from '../../app/AppContext';
 import { useToast } from '../../app/ToastContext';
 import { useInventoryData } from '../../hooks/useInventoryData';
 import { formatDateTime, formatNumber } from '../../domain/format';
-import { roomLabel } from '../../domain/plaqueta';
 import { ensureRoom } from '../../db/roomRepository';
 import {
   closeActiveSession,
@@ -415,7 +414,7 @@ function SalaSettingsCard({ initial, rooms }: { initial: string; rooms: Room[] }
 
         {query.trim() && !exactMatch && filteredRooms.length > 0 && (
           <div className="room-autocomplete-list" style={{ maxHeight: '180px', overflowY: 'auto', border: '1px solid var(--border-color, #e2e8f0)', borderRadius: '6px', background: 'var(--card-bg, #fff)' }}>
-            {filteredRooms.map((room) => (
+            {filteredRooms.map((room: Room) => (
               <div
                 key={room.id}
                 onClick={() => {
@@ -496,7 +495,6 @@ function SalaSettingsCard({ initial, rooms }: { initial: string; rooms: Room[] }
 function ScannerSettingsCard({ initial }: { initial: ScannerSettings }) {
   const { push } = useToast();
   const [sufixo, setSufixo] = useState(initial.sufixo);
-  const [beep, setBeep] = useState(initial.beep);
   const [focoAutomatico, setFocoAutomatico] = useState(initial.focoAutomatico);
   const [saving, setSaving] = useState(false);
 
@@ -508,20 +506,11 @@ function ScannerSettingsCard({ initial }: { initial: ScannerSettings }) {
           <span>Sufixo de término</span>
           <select
             value={sufixo}
-            onChange={(event) => setSufixo(event.target.value as 'enter' | 'tab' | 'nenhum')}
+            onChange={(event) => setSufixo(event.target.value as 'Enter' | 'Tab')}
           >
-            <option value="enter">Enter (padrão)</option>
-            <option value="tab">Tab</option>
-            <option value="nenhum">Nenhum</option>
+            <option value="Enter">Enter (padrão)</option>
+            <option value="Tab">Tab</option>
           </select>
-        </label>
-        <label className="checkbox">
-          <input
-            type="checkbox"
-            checked={beep}
-            onChange={(event) => setBeep(event.target.checked)}
-          />
-          <span>Emitir bipe sonoro ao ler</span>
         </label>
         <label className="checkbox">
           <input
@@ -538,7 +527,7 @@ function ScannerSettingsCard({ initial }: { initial: ScannerSettings }) {
           onClick={async () => {
             setSaving(true);
             try {
-              await saveScannerSettings({ sufixo, beep, focoAutomatico });
+              await saveScannerSettings({ sufixo, debounceMs: initial.debounceMs ?? 50, janelaRepeticaoMs: initial.janelaRepeticaoMs ?? 3000, som: initial.som ?? true, focoAutomatico });
               push('Configurações do leitor salvas.', 'success');
             } catch (error) {
               push(error instanceof Error ? error.message : 'Falha ao salvar leitor.', 'error');

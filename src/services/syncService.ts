@@ -29,12 +29,12 @@ function toCamelCase(obj: Record<string, any>): Record<string, any> {
 }
 
 export async function getLastSyncTimestamp(): Promise<string | null> {
-  const row = await db.settings.get('lastSyncTimestamp');
+  const row = await db.settings.get('lastBackupAt');
   return (row?.value as string) || null;
 }
 
 export async function setLastSyncTimestamp(iso: string): Promise<void> {
-  await db.settings.put({ key: 'lastSyncTimestamp', value: iso });
+  await db.settings.put({ key: 'lastBackupAt', value: iso, updatedAt: nowIso() });
 }
 
 export async function getPendingSyncCount(): Promise<number> {
@@ -42,13 +42,16 @@ export async function getPendingSyncCount(): Promise<number> {
   return queue.length;
 }
 
-export async function queueSyncItem(entity: string, entityId: string, action: 'upsert' | 'delete'): Promise<void> {
+export async function queueSyncItem(entity: string, entityId: string, operation: 'upsert' | 'delete'): Promise<void> {
   await db.syncQueue.put({
     id: `${entity}_${entityId}_${Date.now()}`,
-    entity,
+    entity: entity as SyncEntity,
     entityId,
-    action,
+    operation,
+    payload: null,
     status: 'pendente',
+    attempts: 0,
+    lastError: null,
     createdAt: nowIso(),
   });
 }
@@ -100,28 +103,30 @@ export async function synchronizeWithSupabase(): Promise<SyncResult> {
       if (!table) continue;
 
       const record = await table.get(item.entityId);
-      if (!record && item.action === 'upsert') continue;
+      if (!record && item.operation === 'upsert') continue;
 
       const supabaseTableName = getSupabaseTableName(item.entity);
 
-      if (item.action === 'upsert' && record) {
+      if (item.operation === 'upsert' && record) {
         const payload = toSnakeCase(record);
         payload.updated_at = nowIso();
 
         const { error } = await client.from(supabaseTableName).upsert(payload);
         if (error) {
           console.error(`Erro no push de ${item.entity}:`, error);
+          await db.syncQueue.update(item.id, { status: 'erro', lastError: error.message || String(error) });
           continue;
         }
-      } else if (item.action === 'delete') {
+      } else if (item.operation === 'delete') {
         const { error } = await client.from(supabaseTableName).delete().eq('id', item.entityId);
         if (error) {
           console.error(`Erro no delete remoto de ${item.entity}:`, error);
+          await db.syncQueue.update(item.id, { status: 'erro', lastError: error.message || String(error) });
           continue;
         }
       }
 
-      await db.syncQueue.update(item.id, { status: 'sincronizado' });
+      await db.syncQueue.delete(item.id);
       pushedCount++;
     }
 

@@ -12,7 +12,7 @@ export function getSupabaseClient(): any | null {
     try {
       // Mock client that simulates Supabase operations successfully for offline-first resilience
       client = {
-        from: (table: string) => ({
+        from: (_table: string) => ({
           select: () => ({
             gt: async () => ({ data: [], error: null }),
           }),
