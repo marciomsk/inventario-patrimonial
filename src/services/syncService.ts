@@ -243,11 +243,11 @@ export async function uploadInitialDatasetToSupabase(onProgress?: (msg: string) 
         return payload;
       });
 
-      onProgress?.(`Enviando ${ent.name}... ${Math.min(i + CHUNK_SIZE, records.length)} / ${records.length}`);
-      
-      const { error } = await client.from(ent.supabaseTable).upsert(mappedChunk);
+      console.log('[SYNC] Enviando lote', ent.supabaseTable, chunk.length);
+      const { error, status } = await client.from(ent.supabaseTable).upsert(mappedChunk, { onConflict: 'id' });
+      console.log('[SYNC] Resposta', ent.supabaseTable, { error, status });
       if (error) {
-        console.error('[SYNC] Erro em', ent.supabaseTable, error);
+        console.error('[SYNC] ERRO REAL:', ent.supabaseTable, error);
         console.error(`[Supabase Error] Tabela ${ent.supabaseTable}:`, {
           message: error.message,
           details: error.details,
