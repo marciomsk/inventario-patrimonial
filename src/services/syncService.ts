@@ -194,6 +194,7 @@ export async function synchronizeWithSupabase(): Promise<SyncResult> {
 }
 
 export async function uploadInitialDatasetToSupabase(onProgress?: (msg: string) => void): Promise<Record<string, number>> {
+  console.log('[SYNC] Iniciando carga inicial...', { hasClient: Boolean(getSupabaseClient()), url: import.meta.env.VITE_SUPABASE_URL });
   const configured = isSupabaseConfigured();
   if (!configured) {
     throw new Error('Supabase não configurado.');
@@ -223,6 +224,7 @@ export async function uploadInitialDatasetToSupabase(onProgress?: (msg: string) 
   for (const ent of entities) {
     onProgress?.(`Lendo ${ent.name} locais...`);
     const records = await ent.table.toArray();
+    console.log('[SYNC] Tabela', ent.supabaseTable, 'registros locais:', records.length);
     results[ent.supabaseTable] = records.length;
     onProgress?.(`Contagem ${ent.name}: ${records.length} registros encontrados.`);
 
@@ -245,13 +247,15 @@ export async function uploadInitialDatasetToSupabase(onProgress?: (msg: string) 
       
       const { error } = await client.from(ent.supabaseTable).upsert(mappedChunk);
       if (error) {
+        console.error('[SYNC] Erro em', ent.supabaseTable, error);
         console.error(`[Supabase Error] Tabela ${ent.supabaseTable}:`, {
           message: error.message,
           details: error.details,
           hint: error.hint,
           code: error.code,
         });
-        throw new Error(`Erro ao enviar lote de ${ent.name} (${ent.supabaseTable}): ${error.message || ''} | Detalhes: ${error.details || ''} | Hint: ${error.hint || ''}`);
+        const errObj = new Error(`Erro ao enviar lote de ${ent.name} (${ent.supabaseTable}): ${error.message || ''} | Detalhes: ${error.details || ''} | Hint: ${error.hint || ''}`);
+        throw errObj;
       }
       sent += chunk.length;
     }

@@ -71,6 +71,10 @@ export function SettingsPage() {
   };
 
   const handleInitialUpload = async () => {
+    if (!supabaseActive) {
+      push('Cliente Supabase não inicializado. Verifique VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY na Vercel.', 'error');
+      return;
+    }
     setInitialUploading(true);
     setInitialUploadProgress('Iniciando carga inicial...');
     try {
@@ -145,8 +149,14 @@ export function SettingsPage() {
             <Button
               variant="secondary"
               icon="upload"
-              disabled={initialUploading || !supabaseActive}
-              onClick={() => setInitialUploadOpen(true)}
+              disabled={initialUploading}
+              onClick={() => {
+                if (!supabaseActive) {
+                  push('Cliente Supabase não inicializado. Verifique VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY na Vercel.', 'error');
+                  return;
+                }
+                setInitialUploadOpen(true);
+              }}
             >
               Enviar banco local (Carga inicial)
             </Button>
