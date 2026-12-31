@@ -1,6 +1,7 @@
 import { db } from '../db/database';
 import { getSupabaseClient, isSupabaseConfigured } from './supabaseClient';
 import { nowIso } from '../domain/id';
+import type { SyncEntity } from '../domain/types';
 
 export interface SyncResult {
   success: boolean;
@@ -53,6 +54,7 @@ export async function queueSyncItem(entity: string, entityId: string, operation:
     attempts: 0,
     lastError: null,
     createdAt: nowIso(),
+    updatedAt: nowIso(),
   });
 }
 
