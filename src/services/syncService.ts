@@ -62,7 +62,7 @@ export async function queueSyncItem(entity: string, entityId: string, operation:
 }
 
 export async function synchronizeWithSupabase(): Promise<SyncResult> {
-  const configured = isSupabaseConfigured();
+  const configured = isSupabaseConfigured;
   if (!configured) {
     const pending = await getPendingSyncCount();
     return {
@@ -195,7 +195,7 @@ export async function synchronizeWithSupabase(): Promise<SyncResult> {
 
 export async function uploadInitialDatasetToSupabase(onProgress?: (msg: string) => void): Promise<Record<string, number>> {
   console.log('[SYNC] Iniciando carga inicial...', { hasClient: Boolean(getSupabaseClient()), url: import.meta.env.VITE_SUPABASE_URL });
-  const configured = isSupabaseConfigured();
+  const configured = isSupabaseConfigured;
   if (!configured) {
     throw new Error('Supabase não configurado.');
   }

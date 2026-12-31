@@ -43,7 +43,7 @@ export function SettingsPage() {
   const [initialUploading, setInitialUploading] = useState(false);
   const [initialUploadProgress, setInitialUploadProgress] = useState('');
 
-  const supabaseActive = isSupabaseConfigured();
+  const supabaseActive = isSupabaseConfigured;
 
   if (!settings) {
     return (
