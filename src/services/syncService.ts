@@ -152,20 +152,42 @@ export async function synchronizeWithSupabase(): Promise<SyncResult> {
     ];
 
     for (const t of tablesToPull) {
-      const { data, error } = await client
-        .from(t.supabase)
-        .select('*')
-        .gt('updated_at', lastSync);
+      let page = 0;
+      const pageSize = 1000;
+      let allTableData: any[] = [];
 
-      if (error) {
-        console.error(`Erro no pull de ${t.supabase}:`, error);
-        continue;
+      while (true) {
+        const from = page * pageSize;
+        const to = from + pageSize - 1;
+
+        const { data, error } = await client
+          .from(t.supabase)
+          .select('*')
+          .gt('updated_at', lastSync)
+          .range(from, to);
+
+        if (error) {
+          console.error(`Erro no pull de ${t.supabase}:`, error);
+          break;
+        }
+
+        if (!data || data.length === 0) {
+          break;
+        }
+
+        allTableData = allTableData.concat(data);
+        if (data.length < pageSize) {
+          break;
+        }
+        page++;
       }
 
-      if (data && data.length > 0) {
-        for (const row of data) {
-          const camelRecord = toCamelCase(row);
-          await t.dexie.put(camelRecord as any);
+      console.log('[SYNC PULL]', t.supabase, 'baixados:', allTableData.length);
+
+      if (allTableData.length > 0) {
+        const camelRecords = allTableData.map((row) => toCamelCase(row));
+        for (const record of camelRecords) {
+          await t.dexie.put(record as any);
           pulledCount++;
         }
       }
