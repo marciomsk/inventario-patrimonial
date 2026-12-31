@@ -19,6 +19,7 @@ import {
 import { clearAllData, downloadBackup } from '../../services/backup';
 import {
   synchronizeWithSupabase,
+  uploadInitialDatasetToSupabase,
   getLastSyncTimestamp,
   getPendingSyncCount,
 } from '../../services/syncService';
@@ -38,6 +39,9 @@ export function SettingsPage() {
   const [clearOpen, setClearOpen] = useState(false);
   const [clearConfirm, setClearConfirm] = useState('');
   const [syncing, setSyncing] = useState(false);
+  const [initialUploadOpen, setInitialUploadOpen] = useState(false);
+  const [initialUploading, setInitialUploading] = useState(false);
+  const [initialUploadProgress, setInitialUploadProgress] = useState('');
 
   const supabaseActive = isSupabaseConfigured();
 
@@ -63,6 +67,23 @@ export function SettingsPage() {
       push(err?.message || 'Erro ao sincronizar com Supabase', 'error');
     } finally {
       setSyncing(false);
+    }
+  };
+
+  const handleInitialUpload = async () => {
+    setInitialUploading(true);
+    setInitialUploadProgress('Iniciando carga inicial...');
+    try {
+      await uploadInitialDatasetToSupabase((msg) => {
+        setInitialUploadProgress(msg);
+      });
+      push('Carga inicial enviada com sucesso para o Supabase!', 'success');
+      setInitialUploadOpen(false);
+    } catch (err: any) {
+      push(err?.message || 'Erro na carga inicial para o Supabase', 'error');
+    } finally {
+      setInitialUploading(false);
+      setInitialUploadProgress('');
     }
   };
 
@@ -119,6 +140,15 @@ export function SettingsPage() {
               onClick={handleSync}
             >
               {syncing ? 'Sincronizando...' : 'Sincronizar agora'}
+            </Button>
+
+            <Button
+              variant="secondary"
+              icon="upload"
+              disabled={initialUploading || !supabaseActive}
+              onClick={() => setInitialUploadOpen(true)}
+            >
+              Enviar banco local (Carga inicial)
             </Button>
 
             {!supabaseActive && (
@@ -352,6 +382,44 @@ export function SettingsPage() {
             <span>Digite APAGAR para confirmar</span>
             <input value={clearConfirm} onChange={(event) => setClearConfirm(event.target.value)} />
           </label>
+        </div>
+      </Modal>
+
+      <Modal
+        open={initialUploadOpen}
+        onClose={() => {
+          if (!initialUploading) setInitialUploadOpen(false);
+        }}
+        title="Carga Inicial para o Supabase"
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              disabled={initialUploading}
+              onClick={() => setInitialUploadOpen(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              variant="primary"
+              icon="upload"
+              disabled={initialUploading}
+              onClick={handleInitialUpload}
+            >
+              {initialUploading ? 'Enviando...' : 'Confirmar e Enviar'}
+            </Button>
+          </>
+        }
+      >
+        <div className="form-stack">
+          <p>
+            Esta operação enviará todos os dados locais existentes no IndexedDB (bens, leituras, sessões, salas, etc.) em lotes para o Supabase, ignorando a fila de sincronização padrão.
+          </p>
+          {initialUploading && (
+            <div style={{ padding: '12px', background: 'var(--accent-bg, #eff6ff)', borderRadius: '6px', textAlign: 'center' }}>
+              <strong>{initialUploadProgress || 'Processando envio...'}</strong>
+            </div>
+          )}
         </div>
       </Modal>
     </div>

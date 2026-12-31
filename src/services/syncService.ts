@@ -190,6 +190,68 @@ export async function synchronizeWithSupabase(): Promise<SyncResult> {
   }
 }
 
+export async function uploadInitialDatasetToSupabase(onProgress?: (msg: string) => void): Promise<Record<string, number>> {
+  const configured = isSupabaseConfigured();
+  if (!configured) {
+    throw new Error('Supabase não configurado.');
+  }
+  const client = getSupabaseClient();
+  if (!client) {
+    throw new Error('Cliente Supabase indisponível.');
+  }
+
+  const entities = [
+    { name: 'bens (assets)', table: db.assets, supabaseTable: 'assets' },
+    { name: 'leituras (events)', table: db.events, supabaseTable: 'inventory_events' },
+    { name: 'sessões (sessions)', table: db.sessions, supabaseTable: 'inventory_sessions' },
+    { name: 'salas (rooms)', table: db.rooms, supabaseTable: 'rooms' },
+    { name: 'manutenções (maintenances)', table: db.maintenances, supabaseTable: 'maintenances' },
+    { name: 'avisos de movimento (movementNotices)', table: db.movementNotices, supabaseTable: 'movement_notices' },
+    { name: 'solicitações de compra (purchaseRequests)', table: db.purchaseRequests, supabaseTable: 'purchase_requests' },
+    { name: 'doações (donations)', table: db.donations, supabaseTable: 'donations' },
+    { name: 'solicitações de transferência (transferRequests)', table: db.transferRequests, supabaseTable: 'transfer_requests' },
+    { name: 'configurações (settings)', table: db.settings, supabaseTable: 'app_settings' },
+  ];
+
+  const results: Record<string, number> = {};
+  const CHUNK_SIZE = 500;
+  const now = nowIso();
+
+  for (const ent of entities) {
+    onProgress?.(`Lendo ${ent.name} locais...`);
+    const records = await ent.table.toArray();
+    results[ent.supabaseTable] = records.length;
+
+    if (records.length === 0) {
+      continue;
+    }
+
+    let sent = 0;
+    for (let i = 0; i < records.length; i += CHUNK_SIZE) {
+      const chunk = records.slice(i, i + CHUNK_SIZE);
+      const mappedChunk = chunk.map((record: any) => {
+        const payload = toSnakeCase(record);
+        if (!payload.updated_at) {
+          payload.updated_at = now;
+        }
+        return payload;
+      });
+
+      onProgress?.(`Enviando ${ent.name}... ${Math.min(i + CHUNK_SIZE, records.length)} / ${records.length}`);
+      
+      const { error } = await client.from(ent.supabaseTable).upsert(mappedChunk);
+      if (error) {
+        throw new Error(`Erro ao enviar lote de ${ent.name} para o Supabase: ${error.message || JSON.stringify(error)}`);
+      }
+      sent += chunk.length;
+    }
+  }
+
+  await setLastSyncTimestamp(now);
+  onProgress?.('Carga inicial concluída com sucesso!');
+  return results;
+}
+
 function getSupabaseTableName(entity: string): string {
   const map: Record<string, string> = {
     assets: 'assets',
